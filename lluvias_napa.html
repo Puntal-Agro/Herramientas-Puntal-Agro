@@ -578,7 +578,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 </main>
 
 <footer>
-  <span>Puntal Agro · Lluvias y Napa · Versión v2026-11-21 16:36 · BUILD 63</span>
+  <span>Puntal Agro · Lluvias y Napa · Versión v2026-11-30 12:20 · BUILD 64</span>
   <span id="fts">—</span>
 </footer>
 
@@ -588,7 +588,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 
 <script>
 /* ================================================================
-   REGISTRO DE LLUVIAS Y NAPA — BUILD 63
+   REGISTRO DE LLUVIAS Y NAPA — BUILD 64
    ES5 estricto. Sesión, empresa y permisos por pa-core.
    Las entidades propias (pluviómetros, registros, fuera de servicio) todavía
    no están en pa-core: se guardan en localStorage detrás de guardas
@@ -599,7 +599,7 @@ var HERRAMIENTA = 'lluvias_napa';
 var LS_PUNTOS = 'pa_lluv_puntos';   // [ {id, empresaId, campoId|null, nombre, localidad, napa:bool, lat, lng, desde, umbral, obs, activo} ]
 var LS_REG    = 'pa_lluv_reg';      // { empresaId: { puntoId: { 'AAAA-MM-DD': [mm|null, napa|null, obs, adv[]] } } }
 var LS_FS     = 'pa_lluv_fs';       // [ {id, empresaId, puntoId, desde, hasta, motivo} ]
-var LS_REF    = 'pa_lluv_ref';      // referencia histórica por campo: {emp:{campoId|_sin:refId}}
+var LS_REF    = 'pa_lluv_ref';      // BUILD ≤63: referencia por campo. Solo se lee para pasarla a los pluviómetros (p.ref)
 var LS_UI     = 'pa_lluv_ui';       // preferencias de vista (pestaña)
 var SIN_CAMPO = '__sin';
 var MM_MAX = 400, NAPA_MAX = 4;     // napa: medición máxima 4 m
@@ -613,7 +613,6 @@ var PUNTOS = [], REG = {}, FS = [], CAMPOS = [];
 var currentTab = 'lluvias';
 var CHARTS = {};
 var COLOR_PUNTO = {};   // id -> color fijo (paleta de la guía, por orden de alta)
-var REFSEL = {};        // pluviómetro -> referencia histórica elegida a mano
 var ACUM_PID = null;
 
 /* ================================================================
@@ -792,6 +791,8 @@ function normPunto(p){
   delete p.tipo;
   if(p.campoId==='') p.campoId=null;
   if(p.localidad===undefined) p.localidad='';
+  // BUILD 64: la referencia histórica pasa a ser del pluviómetro. Si no tiene, hereda la que se había elegido para su campo (BUILD ≤63).
+  if(p.ref===undefined){ var t=lsGet(LS_REF,{}), e=t[p.empresaId||EMP]||{}; p.ref=e[p.campoId||SIN_CAMPO]||''; }
   if(p.obs==='Dato de ejemplo') p.obs='';
   delete p.demo;
   return p;
@@ -1180,7 +1181,7 @@ function renderLluvias(){
   if(!ps.length){ h='<div class="empty">No hay pluviómetros activos'+(campo?' con este filtro':'')+'.</div>'; }
   else {
     h='<table><thead><tr><th>Campo</th><th>Pluviómetro</th><th class="num">Lluvia (mm)</th><th class="num">Días con lluvia</th><th class="num">Máx. diaria</th>'+
-      '<th class="num" title="Promedio histórico de lo que llueve en estas mismas fechas, según la referencia del campo">Hist. (mm)</th><th class="num" title="Lluvia del período contra el promedio histórico de las mismas fechas">% vs hist.</th><th title="Serie histórica con la que se compara cada campo. Se guarda por campo.">Referencia</th>';
+      '<th class="num" title="Promedio histórico de lo que llueve en estas mismas fechas, según la referencia del pluviómetro">Hist. (mm)</th><th class="num" title="Lluvia del período contra el promedio histórico de las mismas fechas">% vs hist.</th><th title="Serie histórica con la que se compara cada campo. Se guarda por campo.">Referencia</th>';
     h+='<th>Última lluvia</th><th>Registra desde</th></tr></thead><tbody>';
     for(i=0;i<ps.length;i++){
       var p=ps[i], fila=[campoNombre(p.campoId), nombrePunto(p)];
@@ -1196,8 +1197,8 @@ function renderLluvias(){
         h+='<td class="num muted" title="'+esc(tt)+'">'+fmm(hc.prom)+'</td><td class="num" title="'+esc(tt)+'"><span class="'+cl+'">'+(pc==null?'—':pc+' %')+'</span></td>';
         fila.push(hc.prom); fila.push(pc==null?'':pc);
       } else { h+='<td class="num muted" title="'+(P.n>366?'La comparación con el histórico es de hasta un año':(hc?'':'Sin referencia histórica: elegila en la columna Referencia'))+'">—</td><td class="num muted">—</td>'; fila.push(''); fila.push(''); }
-      var rid=refDefecto(p), so='<select class="sel-ref" data-c="'+esc(p.campoId||'')+'" onchange="refCambioFila(this)"><option value="">— Elegir —</option>';
-      so+=opcionesRef(rid);
+      var rid=refDefecto(p), so='<select class="sel-ref" data-p="'+esc(p.id)+'" onchange="refCambioFila(this)"'+(puede('cargar')?'':' disabled')+'><option value="">— Elegir —</option>';
+      so+=opcionesRef(rid, 'pv:'+p.id);
       h+='<td>'+so+'</select></td>'; fila.push(rid?refCorta(rid):'');
       var ul=ultimaLluvia(p, ref), ini=inicioLluvia(p);
       h+='<td>'+(ul?fd(ul.fecha)+' · <b>'+fmm(ul.mm)+' mm</b>':'<span class="muted">—</span>')+'</td>';
@@ -1263,7 +1264,7 @@ function statsPeriodo(p, d, h){
   for(var f in R){ if(!R.hasOwnProperty(f) || f<d || f>h || enFS(p.id,f)) continue; var v=R[f][0]; if(v!=null && v>0){ n++; if(mx==null || v>mx){ mx=v; fmx=f; } } }
   return {dias:n, max:mx, fmax:fmx};
 }
-// promedio y rango normal históricos para el período, con la referencia del campo del pluviómetro
+// promedio y rango normal históricos para el período, con la referencia del pluviómetro
 function histPeriodo(p, d, h){
   var id=refDefecto(p); if(!id) return null;
   var n=diffDays(d,h)+1; if(n>366) return null;
@@ -1288,7 +1289,7 @@ function mesesPeriodo(P){
 }
 /* Referencia de los GRÁFICOS: una sola para todos los pluviómetros, nunca se promedia.
    Es la elegida en «Comparado con…»; si no se eligió, la del primer pluviómetro filtrado.
-   La TABLA, en cambio, compara cada pluviómetro con la referencia de su campo. */
+   La TABLA, en cambio, compara cada pluviómetro con su propia referencia. */
 var REF_GRAF='', CHART_REF='';
 function refGraf(ps){
   if(REF_GRAF && histSerie(REF_GRAF)) return REF_GRAF;
@@ -1406,7 +1407,7 @@ function renderAnomAcum(ps, P, sx){
   var conIni=ps.filter(function(p){ return !!inicioLluvia(p); }), usa=[], sinRef=[];
   for(i=0;i<conIni.length;i++){ if(chartRef()) usa.push(conIni[i]); else sinRef.push(conIni[i].nombre); }
   usa=usa.slice(0,8);
-  if(!usa.length){ leg.innerHTML=selAnom(); sinGrafico('llCw'+sx, conIni.length?'Elegí la referencia histórica de los campos para ver la anomalía.':'Todavía no hay lluvias cargadas.'); return; }
+  if(!usa.length){ leg.innerHTML=selAnom(); sinGrafico('llCw'+sx, conIni.length?'Elegí la referencia histórica arriba para ver la anomalía.':'Todavía no hay lluvias cargadas.'); return; }
   // punto 0 = comienzo del período (todo en 0); punto k = cierre del día k
   var labels=[fd(P.desde).slice(0,5)], fechas=[null], d=P.desde, hoy=todayISO();
   for(k=0;k<n;k++){ labels.push(fd(d).slice(0,5)); fechas.push(d); d=addDays(d,1); }
@@ -1473,7 +1474,7 @@ function renderDesvio(ps, ref, sx){
   var MAXS=8, usa=[], sinRef=[], i, k;
   for(i=0;i<conIni.length;i++){ if(chartRef()) usa.push(conIni[i]); else sinRef.push(conIni[i].nombre); }
   usa=usa.slice(0,MAXS);
-  if(!usa.length){ sinGrafico('llCw'+sx,'Elegí la referencia histórica de los campos (en el gráfico Acumulado o en la tabla) para ver el desvío.'); return; }
+  if(!usa.length){ sinGrafico('llCw'+sx,'Elegí la referencia histórica arriba para ver el desvío.'); return; }
   var P=ref, MP=mesesPeriodo(P), NM=MP.length, labels=[], meses=[];
   for(k=0;k<NM;k++){ meses.push(MP[k].ms); labels.push(MP[k].lab); }
   byId('llGrafSub'+sx).textContent=(PCT?'Lo que llovió cada mes como % de lo normal (100 % = el promedio histórico del mes), de ':DP?'Cuánto llovió de más o de menos cada mes, en % del promedio histórico del mes (si no llovió, sin barra), de ':'Milímetros de más o de menos contra el promedio histórico de cada mes, ')+perTexto(P)+(NM===24?' (últimos 24 meses)':'')+'.';
@@ -1704,8 +1705,8 @@ function serieDePluviometro(id){
   return {h:{id:id, loc:p.nombre, propio:true, desde:ini, defecto:true}, desde:ini, hasta:hasta, v:v, anios:(+hasta.slice(0,4))-(+ini.slice(0,4))+1};
 }
 // opciones del selector de referencia, en dos grupos
-function opcionesRef(sel){
-  var pr=refsPropias(), o='', i;
+function opcionesRef(sel, excl){
+  var pr=refsPropias().filter(function(r){ return r.id!==excl; }), o='', i;
   o+='<optgroup label="Pluviómetros propios">';
   if(pr.length){ for(i=0;i<pr.length;i++) o+='<option value="'+pr[i].id+'"'+(pr[i].id===sel?' selected':'')+'>'+esc(refEtiqueta(pr[i]))+'</option>'; }
   else o+='<option disabled>Hace falta un pluviómetro con '+MIN_ANIOS_PROPIO+' años de datos o más</option>';
@@ -1736,31 +1737,22 @@ function refEtiqueta(h){
 }
 var ALIAS_LOC={'9 de julio':'nueve de julio','gral pico':'general pico','gral. pico':'general pico','cnel suarez':'coronel suarez','cnel. suarez':'coronel suarez','mdp':'mar del plata'};
 function locNorm(s){ var t=normTxt(s); return ALIAS_LOC[t]||t; }
+/* Referencia histórica del pluviómetro: la que se eligió en el alta, al editarlo o en la tabla. No hay sugerencia automática:
+   si no se eligió, queda sin referencia. Un pluviómetro no puede ser su propia referencia. */
 function refDefecto(p){
-  if(REFSEL[p.id]) return REFSEL[p.id];
-  var rc=refCampo(p.campoId); if(rc) return rc;
-  var l=locNorm(p.localidad||''); if(!l) return refUltima();
-  for(var i=0;i<HIST_LLUVIA.length;i++){ if(HIST_LLUVIA[i].defecto && locNorm(HIST_LLUVIA[i].loc)===l) return HIST_LLUVIA[i].id; }
-  for(i=0;i<HIST_LLUVIA.length;i++){ if(locNorm(HIST_LLUVIA[i].loc)===l) return HIST_LLUVIA[i].id; }
-  return refUltima();
+  var r=p && p.ref; if(!r || r==='pv:'+p.id) return '';
+  return histSerie(r) ? r : '';
 }
-// Referencia por campo (se guarda en el navegador, por empresa). Sin elegir: la de la localidad o, si no, la última usada.
-function refCampo(cid){ var t=lsGet(LS_REF,{}), e=t[EMP]||{}, r=e[cid||SIN_CAMPO]; return (r && histSerie(r)) ? r : ''; }
+// última referencia elegida (para el selector «Comparado con…» de los gráficos cuando no se eligió otra)
 function refUltima(){ var u=lsGet(LS_UI,{}); return (u.ref && histSerie(u.ref)) ? u.ref : ''; }
-function setRefCampo(cid, ref){
-  var t=lsGet(LS_REF,{}); if(!t[EMP]) t[EMP]={};
-  if(ref) t[EMP][cid||SIN_CAMPO]=ref; else delete t[EMP][cid||SIN_CAMPO];
-  lsSet(LS_REF, t);
-  if(ref){ var u=lsGet(LS_UI,{}); u.ref=ref; lsSet(LS_UI,u); }
-  HCACHE={};
+function refCambioFila(sel){
+  if(!guard('cargar')){ renderLluvias(); return; }
+  var p=getPunto(sel.getAttribute('data-p')); if(!p) return;
+  var q=JSON.parse(JSON.stringify(p)); q.ref=sel.value||'';
+  guardarPuntoDAL(q); cargarDatos(); HCACHE={};
+  if(sel.value){ var u=lsGet(LS_UI,{}); u.ref=sel.value; lsSet(LS_UI,u); }
+  renderLluvias(); toast('Referencia de '+p.nombre+' actualizada');
 }
-function refParaVista(ref){
-  // aplica la referencia a todos los campos de los pluviómetros filtrados arriba
-  var ps=puntosVista('ll'), vis={};
-  for(var i=0;i<ps.length;i++){ var k=ps[i].campoId||SIN_CAMPO; if(vis[k]) continue; vis[k]=1; setRefCampo(ps[i].campoId, ref); }
-  renderLluvias();
-}
-function refCambioFila(sel){ setRefCampo(sel.getAttribute('data-c')||null, sel.value); renderLluvias(); }
 function refCorta(id){ var h=refBuscar(id); return h ? refEtiqueta(h) : ''; }
 function percentil(arr, q){ // arr ordenado; interpolación lineal
   if(!arr.length) return null; var pos=(arr.length-1)*q, b=Math.floor(pos), r=pos-b;
@@ -1813,7 +1805,7 @@ function renderAcumulado(ps, ref){
   var P=ref, desde=P.desde, hasta=P.hasta; ref=P.hasta;
   var n=diffDays(desde, hasta)+1;
   if(n>366){ sinGrafico('llCw','El acumulado contra el histórico es de hasta un año. Achicá el período arriba (por ejemplo, «Campaña» o «12 meses»).'); return; }
-  // referencia: la del campo de cada pluviómetro (una sola banda: la del primero que tenga; se avisa si hay distintas)
+  // referencia: una sola banda, la elegida en «Comparado con…» o la del primer pluviómetro que tenga
   var refId='', refsV={}, nRefs=0;
   refId=chartRef(); nRefs=refId?1:0;
   llenarSelRef(usa);
@@ -1862,10 +1854,10 @@ function renderAcumulado(ps, ref){
   var pie;
   if(refId && H && H.n) pie='Histórico: '+esc(refEtiqueta(histSerie(refId).h))+' · '+H.n+' años completos en la ventana ('+H.desde+'–'+H.hasta+') · '+esc(histSerie(refId).h.fuente)+'. Rango normal = lo que llovió en 3 de cada 5 años (entre el percentil 20 y el 80).';
   else if(refId) pie='La referencia elegida no tiene años completos para esta ventana.';
-  else pie='Sin referencia histórica: cargá la localidad de los pluviómetros o elegila arriba.';
+  else pie='Sin referencia histórica: elegila arriba o en cada pluviómetro.';
   if(res) res.innerHTML='';
   if(nota && !(refId && H && H.n)) nota.textContent=(nota.textContent?nota.textContent+' ':'')+pie;
-  if(nota && nRefs>1) nota.textContent=(nota.textContent?nota.textContent+' ':'')+'Los campos filtrados usan referencias distintas: la banda gris es la de '+refCorta(refId)+'. Filtrá un campo para ver la suya; en la tabla cada uno se compara con la propia.';
+  if(nota && nRefs>1) nota.textContent=(nota.textContent?nota.textContent+' ':'')+'Los pluviómetros filtrados usan referencias distintas: la banda gris es la de '+refCorta(refId)+'. En la tabla cada uno se compara con la suya.';
   var cv=canvasEn('llCw','llChart');
   CHARTS.ll=new Chart(cv.getContext('2d'), {
     type:'line', data:{labels:labels, datasets:ds}, plugins:[ETIQ_FIN],
@@ -2523,12 +2515,13 @@ function renderPuntos(){
   EXP.pluviometros=ps;
   if(!ps.length){ h='<div class="empty">'+(PUNTOS.length?'No hay pluviómetros con estos filtros.':'Todavía no hay pluviómetros. Cargá el primero con «＋ Nuevo pluviómetro» o subí un KML de Google Earth.')+'</div>'; }
   else {
-    h='<table><thead><tr><th>Campo</th><th>Pluviómetro</th><th>Localidad</th><th>Freatímetro</th><th>Ubicación</th><th>Registra lluvia desde</th><th>Último dato</th><th class="num">Umbral napa (m)</th><th>Estado</th><th></th></tr></thead><tbody>';
+    h='<table><thead><tr><th>Campo</th><th>Pluviómetro</th><th>Localidad</th><th>Histórico de referencia</th><th>Freatímetro</th><th>Ubicación</th><th>Registra lluvia desde</th><th>Último dato</th><th class="num">Umbral napa (m)</th><th>Estado</th><th></th></tr></thead><tbody>';
     for(var i=0;i<ps.length;i++){
       var p=ps[i], u=ultimaCarga(p), fs=enFS(p.id, hoy), ini=inicioLluvia(p), nfs=fsDe(p.id).length;
       var est = p.activo===false ? '<span class="bdg bdg-off">Inactivo</span>' : (fs ? '<span class="bdg bdg-off" title="'+esc(fs.motivo||'')+'">Fuera de servicio</span>' : '<span class="bdg bdg-pluv">Activo</span>');
       h+='<tr><td>'+(p.campoId?esc(campoNombre(p.campoId)):'<span class="muted">Sin campo</span>')+'</td><td class="tdname">'+dot(p)+esc(p.nombre)+(p.obs?'<span class="tdsub">'+esc(p.obs)+'</span>':'')+'</td>'+
-        '<td>'+(p.localidad?esc(p.localidad):'<span class="muted">—</span>')+'</td><td>'+(esFreat(p)?'<span class="bdg bdg-freat">Sí</span>':'<span class="muted">—</span>')+'</td>'+
+        '<td>'+(p.localidad?esc(p.localidad):'<span class="muted">—</span>')+'</td>'+
+        '<td>'+(refDefecto(p)?esc(refCorta(refDefecto(p))):'<span class="bdg-pend" title="Elegila con Editar">Pendiente</span>')+'</td><td>'+(esFreat(p)?'<span class="bdg bdg-freat">Sí</span>':'<span class="muted">—</span>')+'</td>'+
         '<td>'+(p.lat!=null&&p.lng!=null?'<button class="btn-link" data-p="'+p.id+'" onclick="mapaIr(this.getAttribute(\'data-p\'))">'+f(p.lat,5)+', '+f(p.lng,5)+'</button>':'<span class="bdg-pend">Pendiente</span>')+'</td>'+
         '<td>'+(ini?fd(ini):'<span class="bdg-pend">Pendiente</span>')+'</td>'+
         '<td>'+(u?fd(u):'<span class="muted">sin datos</span>')+'</td><td class="num">'+(esFreat(p)&&p.umbral!=null?fnapa(p.umbral):'—')+'</td><td>'+est+'</td>'+
@@ -2549,16 +2542,19 @@ function localidadesConocidas(){
 function abrirPunto(id){
   if(!guard('cargar')) return;
   var cf=campoUnico(byId('punCampo').value);
-  var p = id ? JSON.parse(JSON.stringify(getPunto(id))) : {id:null, nombre:'', campoId:(cf&&cf!==SIN_CAMPO)?cf:null, localidad:'', napa:false, lat:null, lng:null, desde:todayISO(), umbral:null, obs:'', activo:true};
+  var p = id ? JSON.parse(JSON.stringify(getPunto(id))) : {id:null, nombre:'', campoId:(cf&&cf!==SIN_CAMPO)?cf:null, localidad:'', ref:'', napa:false, lat:null, lng:null, desde:todayISO(), umbral:null, obs:'', activo:true};
   var oc='<option value="">— Sin campo —</option>'; for(var i=0;i<CAMPOS.length;i++) oc+='<option value="'+esc(CAMPOS[i].id)+'"'+(CAMPOS[i].id===p.campoId?' selected':'')+'>'+esc(CAMPOS[i].nombre)+'</option>';
   var dl='<datalist id="dlLoc">'; var ls=localidadesConocidas(); for(i=0;i<ls.length;i++) dl+='<option value="'+esc(ls[i])+'">'; dl+='</datalist>';
   abrirModal('modal-lg',
     '<h3>'+(id?'Editar pluviómetro':'Nuevo pluviómetro')+'</h3>'+
     '<input type="hidden" id="ptId" value="'+esc(p.id||'')+'">'+
-    '<div class="form-row r3">'+
+    '<div class="form-row r2">'+
       '<div class="fld"><label>Nombre *</label><input id="ptNombre" value="'+esc(p.nombre)+'" placeholder="Ej.: Casco"></div>'+
       '<div class="fld"><label>Campo</label><select id="ptCampo">'+oc+'</select></div>'+
-      '<div class="fld"><label>Localidad</label><input id="ptLoc" list="dlLoc" value="'+esc(p.localidad||'')+'" placeholder="Ej.: Las Flores">'+dl+'<div class="hint">Para elegir la referencia histórica más cercana.</div></div>'+
+    '</div>'+
+    '<div class="form-row r2">'+
+      '<div class="fld"><label>Localidad</label><input id="ptLoc" list="dlLoc" value="'+esc(p.localidad||'')+'" placeholder="Ej.: Las Flores">'+dl+'</div>'+
+      '<div class="fld"><label>Histórico de referencia</label><select id="ptRef"><option value="">— Elegí la referencia —</option>'+opcionesRef(p.ref||'', p.id?'pv:'+p.id:'')+'</select><div class="hint">Contra esta serie se compara la lluvia del pluviómetro. Sin elegir, no hay comparación.</div></div>'+
     '</div>'+
     '<div class="coord-row" style="margin-bottom:8px">'+
       '<div class="fld"><label>Latitud</label><input id="ptLat" inputmode="decimal" value="'+(p.lat!=null?p.lat:'')+'" oninput="ptCoordMano()"></div>'+
@@ -2651,6 +2647,7 @@ function guardarPunto(){
   if(!guard('cargar')) return;
   var id=byId('ptId').value, p=id?JSON.parse(JSON.stringify(getPunto(id))):{id:null};
   p.nombre=byId('ptNombre').value.trim(); p.campoId=byId('ptCampo').value||null; p.localidad=byId('ptLoc').value.trim();
+  p.ref=byId('ptRef').value||'';
   p.napa=byId('ptNapa').checked;
   p.lat=num(byId('ptLat').value); p.lng=num(byId('ptLng').value);
   p.desde=byId('ptDesde').value||null;
@@ -2663,7 +2660,7 @@ function guardarPunto(){
   if(p.lat!=null && (p.lat<-56 || p.lat>-21 || p.lng<-74 || p.lng>-53) && !confirm('Las coordenadas quedan fuera de la Argentina. ¿Seguro que están bien?')) return;
   if(p.napa && byId('ptUmbral').value.trim()!=='' && (p.umbral==null || p.umbral<0 || p.umbral>NAPA_MAX)){ alert('El umbral de napa tiene que ser un número entre 0 y '+NAPA_MAX+' m.'); return; }
   if(p.desde && p.desde>todayISO()){ alert('La fecha de inicio del registro no puede ser futura.'); return; }
-  guardarPuntoDAL(p); closeModal(); cargarDatos(); poblarCampos(); MAPA.encuadrar=!id; renderTab();
+  guardarPuntoDAL(p); closeModal(); cargarDatos(); HCACHE={}; poblarCampos(); MAPA.encuadrar=!id; renderTab();
   toast(id?'Pluviómetro actualizado':'Pluviómetro creado');
 }
 function borrarPunto(id){
@@ -3028,8 +3025,8 @@ function datosExport(v){
   } else if(v==='pluviometros'){
     var P=EXP.pluviometros||[];
     D={titulo:'Pluviómetros', filtros:textoFiltrosIds([['punCampo','Campo']]).concat(byId('punEstado').value?['Activos e inactivos']:['Activos']),
-      cols:[{t:'Campo',w:24},{t:'Pluviómetro',w:32},{t:'Localidad',w:24},{t:'Freatímetro',w:14},{t:'Latitud',num:1,dec:6,w:18},{t:'Longitud',num:1,dec:6,w:18},{t:'Registra desde',fecha:1,w:18},{t:'Umbral napa (m)',num:1,dec:2,w:16},{t:'Último dato',fecha:1,w:16},{t:'Estado',w:14},{t:'Observaciones',w:34}], filas:[], apaisado:true};
-    for(i=0;i<P.length;i++){ var p=P[i]; D.filas.push({vals:[campoNombre(p.campoId), p.nombre, p.localidad||'', esFreat(p)?'Sí':'No', p.lat==null?'':p.lat, p.lng==null?'':p.lng, inicioLluvia(p)||'', esFreat(p)&&p.umbral!=null?p.umbral:'', ultimaCarga(p)||'', p.activo===false?'Inactivo':'Activo', p.obs||'']}); }
+      cols:[{t:'Campo',w:24},{t:'Pluviómetro',w:32},{t:'Localidad',w:24},{t:'Histórico de referencia',w:40},{t:'Freatímetro',w:14},{t:'Latitud',num:1,dec:6,w:18},{t:'Longitud',num:1,dec:6,w:18},{t:'Registra desde',fecha:1,w:18},{t:'Umbral napa (m)',num:1,dec:2,w:16},{t:'Último dato',fecha:1,w:16},{t:'Estado',w:14},{t:'Observaciones',w:34}], filas:[], apaisado:true};
+    for(i=0;i<P.length;i++){ var p=P[i]; D.filas.push({vals:[campoNombre(p.campoId), p.nombre, p.localidad||'', refDefecto(p)?refCorta(refDefecto(p)):'', esFreat(p)?'Sí':'No', p.lat==null?'':p.lat, p.lng==null?'':p.lng, inicioLluvia(p)||'', esFreat(p)&&p.umbral!=null?p.umbral:'', ultimaCarga(p)||'', p.activo===false?'Inactivo':'Activo', p.obs||'']}); }
   }
   return D;
 }
