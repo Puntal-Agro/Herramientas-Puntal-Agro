@@ -98,6 +98,15 @@ tr.off td{color:var(--muted)}
 .form label.wide{grid-column:1/-1}
 .form .ed{background:var(--edit);border-color:transparent}
 .form .ed:focus{background:var(--edit-f)}
+td input.ed{background:var(--edit);border-color:transparent}
+td input.ed:focus{background:var(--edit-f)}
+.metrics.m6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.metrics.m6{gap:6px}
+.m6 .mc{padding:7px 8px;display:flex;flex-direction:column;justify-content:space-between}
+.m6 .mc-lbl{font-size:9px;letter-spacing:.2px;line-height:1.25;min-height:23px}
+.m6 .mc-val{font-size:15px;white-space:nowrap}
+.m6 .mc-unit{font-size:10px;margin-left:2px}
+@media (max-width:760px){.metrics.m6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .form-actions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .msg{font-size:12px;color:var(--muted)}
 .msg.err{color:var(--bad-t)}
@@ -134,7 +143,7 @@ footer{border-top:1px solid var(--border);background:var(--card);font-size:11px;
 </main>
 <footer class="gut">
   <span>Registro de Pastoreos · Puntal Agro</span>
-  <span>Versión v2026-11-18 12:28 · BUILD 77</span>
+  <span>Versión v2026-11-23 17:29 · BUILD 96</span>
 </footer>
 <script>
 /* ============================================================
@@ -159,6 +168,25 @@ footer{border-top:1px solid var(--border);background:var(--card);font-size:11px;
    Convención: campaña ganadera julio-junio, asignada por fecha de inicio del pastoreo.
    BUILD 58: recurso forrajero por lote editable (Plan de Uso por defecto + corrección manual), como la superficie ganadera.
    BUILD 59: categorías de hacienda generales del sistema; solo Puntal (admin_general) las crea o modifica.
+   BUILD 96: kg/cab de Pesadas trimestrales con color de campo editable; botón Mostrar/Ocultar lotes en verde; indicadores de superficie y carga en una fila.
+   BUILD 95: Lotes y Corrales muestra solo los datos del Plan de Uso (solo lectura); la tabla de recurso y superficie ganadera actual por lote pasa a Existencias (plegada).
+   BUILD 94: Existencias suma los indicadores Con hacienda hoy y Libre hoy (ha).
+   BUILD 93: se saca el cuadro de superficie ganadera de Lotes y Corrales; Existencias suma la columna Con hacienda hoy (ha).
+   BUILD 92: “Resultado campo” pasa a “Resultado cosecha de pasto”.
+   BUILD 91: Pesadas trimestrales (gan_pesadas, por lote o corral · rodeo · categoría) y Producción de carne (kg) por campaña con pesadas en Resultado Corral.
+   BUILD 90: listas de lote o corral agrupadas con títulos Lotes, Corral inicio, Corral recría y Corral terminación.
+   BUILD 89: “Unidades de negocio y Rodeos” primero en Configuración y altas.
+   BUILD 88: corrales de terminación (tipo Terminación) exclusivos de UN con ámbito “Corral de terminación”; lotes y corrales de inicio/recría solo para UN de ámbito “Campo” (o rodeos sin UN). Movimiento “Traslado salida a Corral terminación” (se guarda como pase_s con aTerm). Solapa Resultado Corral Terminación.
+   BUILD 87: unidades de negocio con guarda: si los tipos de actividad de pa-core no traen “ganadera”/“esCultivo” (pa-core sin Maestros), se usa el catálogo local gan_negocios (nombre, tenencia, socio).
+   BUILD 86: “Pasto cosechado por hacienda” (sin “neto”) y nota “Los kg MS cosechados son…”.
+   BUILD 85: “kg MS neta” pasa a llamarse “kg MS cosechada” en toda la herramienta.
+   BUILD 84: solapas “Lotes y Corrales” y “Unidades de negocio y Rodeos”.
+   BUILD 83: el botón kg MS / kg MS/ha pasa a cada cuadro que lo usa (tabla mes × recurso y pasto acumulado), cada uno con su propia elección.
+   BUILD 82: Resultado campo: títulos con campo y campaña; gráfico y tabla de promedio histórico por recurso (kg MS/ha, ± 1 desvío, solo campañas completas).
+   BUILD 81: Entradas hacienda muestra solo Fecha y Movimiento hasta elegir el movimiento.
+   BUILD 80: se elimina “Pase a otro lote”: Pase salida sirve para una parte o el total de la hacienda; sin botón “Sale toda la hacienda”; la tabla de salidas aparece recién al elegir el movimiento.
+   BUILD 79: Entradas y Salidas hacienda abren sin movimiento elegido (lista con “Elegí”).
+   BUILD 78: solapas renombradas (Movimientos y Pastoreos; Entregas Suplementación campo y Racionamiento corrales; Confección de Reservas; Resultado Corral Inicio y Recría); Reservas ya no ofrece corrales en la lista de lotes.
    BUILD 77: las unidades de negocio son solo las UN de Maestros tildadas como “Unidad ganadera” (ya no se excluye Estructura por nombre).
    BUILD 76: título en cada pantalla (sección en chico arriba y nombre de la solapa); en Existencias la fecha pasa a subtítulo.
    BUILD 75: Existencias queda como cuarta sección, botón directo sin desplegable; la sección 2 se llama Registros; el botón
@@ -368,14 +396,19 @@ function cargarPropios(){var i,a;
   /* unidades de negocio (BUILD 77): salen de Maestros → Cultivos/UN, solo las UN tildadas como ganaderas (esCultivo===false y ganadera===true).
      Tenencia y socio son datos propios de esta herramienta: gan_negocios guarda {id (=id de la UN), empresaId, tenencia, socio}. */
   var ng=[],nloc={},an=deEmp(lsGet('gan_negocios',[]));for(i=0;i<an.length;i++)nloc[an[i].id]=an[i];
-  var tsu=PA.demo.listarTiposActividad(EMP)||[];for(i=0;i<tsu.length;i++){var tu=tsu[i];if(tu.esCultivo!==false||tu.ganadera!==true)continue;var nl=nloc[tu.id]||{};
-    ng.push({id:tu.id,empresaId:EMP,nombre:tu.nombre,activo:tu.activo!==false,tenencia:nl.tenencia||'',socio:nl.socio||''});}
+  var tsu=PA.demo.listarTiposActividad(EMP)||[];
+  /* guarda (BUILD 87): si ningún tipo de actividad trae los campos de Maestros (ganadera / esCultivo), pa-core no tiene UN y se usa el catálogo local */
+  NEG_PA=false;for(i=0;i<tsu.length;i++)if(tsu[i].hasOwnProperty('ganadera')||tsu[i].hasOwnProperty('esCultivo')){NEG_PA=true;break;}
+  if(NEG_PA){for(i=0;i<tsu.length;i++){var tu=tsu[i];if(tu.esCultivo!==false||tu.ganadera!==true)continue;var nl=nloc[tu.id]||{};
+    ng.push({id:tu.id,empresaId:EMP,nombre:tu.nombre,activo:tu.activo!==false,tenencia:nl.tenencia||'',socio:nl.socio||'',ambito:nl.ambito||''});}}
+  else{for(i=0;i<an.length;i++)if(an[i].nombre)ng.push({id:an[i].id,empresaId:EMP,nombre:an[i].nombre,activo:an[i].activo!==false,tenencia:an[i].tenencia||'',socio:an[i].socio||'',ambito:an[i].ambito||''});}
   S.negocios={};for(i=0;i<ng.length;i++)S.negocios[ng[i].id]=ng[i];
   /* corrales: de pa-core si existe la función; si no, catálogo propio gan_corrales */
   var cr;if(typeof PA.demo.listarCorrales==='function'){cr=PA.demo.listarCorrales(EMP)||[];COR_PA=true;}else{COR_PA=false;cr=deEmp(lsGet('gan_corrales',[]));}
   S.corrales={};for(i=0;i<cr.length;i++){var xc=clone(cr[i]);xc.esCorral=true;xc.activo=cr[i].activo!==false;S.corrales[xc.id]=xc;}
   S.rodeos={};a=deEmp(lsGet('gan_rodeos',[]));for(i=0;i<a.length;i++){S.rodeos[a[i].id]=a[i];if(!a[i].negocioId||!S.negocios[a[i].negocioId])a[i].negocioId='';} /* rodeo con unidad que ya no está en Maestros: queda sin unidad hasta reasignarlo */
   S.reservas={};a=deEmp(lsGet('gan_reservas',[]));for(i=0;i<a.length;i++)S.reservas[a[i].id]=a[i];
+  S.pesadas={};a=deEmp(lsGet('gan_pesadas',[]));for(i=0;i<a.length;i++)S.pesadas[a[i].id]=a[i];
   S.raciones={};a=deEmp(lsGet('gan_raciones',[]));for(i=0;i<a.length;i++)S.raciones[a[i].id]=a[i];
   S.sup={};a=deEmp(lsGet('gan_superficie',[]));for(i=0;i<a.length;i++)S.sup[a[i].campaniaId+'|'+a[i].loteId]=a[i].ganadera;
   S.recMan={};a=deEmp(lsGet('gan_recurso',[]));for(i=0;i<a.length;i++)S.recMan[a[i].campaniaId+'|'+a[i].loteId]=a[i].tipoActividadId;
@@ -420,7 +453,7 @@ function campName(id){for(var i=0;i<S.campanias.length;i++)if(S.campanias[i].id=
 function pctOf(s){return typeof s.pctMS==='number'?s.pctMS:(typeof s.humedad==='number'?(1-s.humedad)*100:null);}
 function kgMsOf(s){var p=pctOf(s);return s.kgTC!=null&&p!=null?s.kgTC*p/100:null;}
 /* corrales: se buscan junto con los lotes por id (LT); no tienen superficie ni recurso forrajero */
-var COR_PA=false,CORF=null,TIPOS_COR={inicio:'Inicio',recria:'Recría'};
+var COR_PA=false,CORF=null,TIPOS_COR={inicio:'Inicio',recria:'Recría',terminacion:'Terminación'};
 function LT(id){return S.lotes[id]||(S.corrales&&S.corrales[id])||null;}
 function esCor(id){return !!(id&&S.corrales&&S.corrales[id]);}
 function gCor(g){return !!g&&(!!g.corralId||esCor(g.loteId));}
@@ -472,7 +505,7 @@ function calc(){if(CALC)return CALC;BYG={};
 
 /* ---------- navegación ---------- */
 /* BUILD 73: solapas en tres grupos (Configuración y altas · Registro · Resultados). El 3er elemento es el grupo. */
-var TABS=[['lotes','Lotes','cfg'],['recursos','Recursos forrajeros','cfg'],['ingredientes','Ingredientes y raciones','cfg'],['categorias','Unidades de negocio','cfg'],['campo','Parámetros y respaldo','cfg'],['pastoreos','Pastoreos','reg'],['suplementacion','Suplementación','reg'],['reservas','Reservas','reg'],['cosecha','Resultado campo','res'],['rescorral','Resultado corral','res'],['historico','Alertas e histórico','res'],['existencias','Existencias','exi']];
+var TABS=[['categorias','Unidades de negocio y Rodeos','cfg'],['lotes','Lotes y Corrales','cfg'],['recursos','Recursos forrajeros','cfg'],['ingredientes','Ingredientes y raciones','cfg'],['campo','Parámetros y respaldo','cfg'],['pastoreos','Movimientos y Pastoreos','reg'],['suplementacion','Entregas Suplementación campo y Racionamiento corrales','reg'],['reservas','Confección de Reservas','reg'],['pesadas','Pesadas trimestrales','reg'],['cosecha','Resultado cosecha de pasto','res'],['rescorral','Resultado Corral Inicio y Recría','res'],['rescorralt','Resultado Corral Terminación','res'],['historico','Alertas e histórico','res'],['existencias','Existencias','exi']];
 var TAB_GRP={cfg:'Configuración y altas',reg:'Registros',res:'Resultados',exi:'Existencias'};
 function setTab(t){MENU_AB=null;RAC=null;RODF=null;NEGF=null;RESF=null;CORF=null;tab=t;SEL=null;ACT=null;FORM=null;editId=null;editNew=false;q='';msg='';delArm=false;try{location.hash=t;}catch(e){}render();}
 window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(h&&h!==tab){tab=h;editId=null;editNew=false;render();}});
@@ -501,7 +534,7 @@ function renderHeader(){var es=CTX.empresasDisponibles||[],h='<label class="hsel
     '<a class="btn hmenu" href="index.html#ges">← Menú</a>';
   document.getElementById('hright').innerHTML=h;}
 var KEEP_POS=false; /* conservar scroll y foco al editar una celda */
-function render(){if(!CTX)return;
+function render(){if(!CTX)return;CUR_AMB=null;
   var known=false;for(var i=0;i<TABS.length;i++)if(TABS[i][0]===tab)known=true;if(!known)tab='existencias';
   renderHeader();renderTabs();
   var a=document.activeElement,keepQ=a&&a.id==='q',kp=KEEP_POS,sy=window.pageYOffset,sc=[],fid=kp&&a&&a.id?a.id:null,j;KEEP_POS=false;
@@ -511,9 +544,9 @@ function render(){if(!CTX)return;
   if(!vals(S.lotes).length&&tab!=='categorias'&&tab!=='campo'&&tab!=='historico')h+='<div class="card"><div class="empty">La empresa activa no tiene lotes en el sistema. Los lotes se crean en Plan de Uso del Suelo; cuando estén, aparecen acá.</div></div>';
   if(tab==='pastoreos')h+=viewPastoreos();else if(tab==='existencias')h+=viewExistencias();else if(tab==='suplementacion')h+=viewSupl();
   else if(tab==='lotes')h+=viewPotreros();else if(tab==='recursos')h+=viewRecursos();else if(tab==='categorias')h+=viewNegocios()+viewRodeos()+viewSimple('categorias');
-  else if(tab==='ingredientes')h+=viewIngredientes()+viewRaciones();else if(tab==='campo')h+=viewCampo()+viewRespaldo();else if(tab==='cosecha')h+=viewCosecha();else if(tab==='rescorral')h+=viewResCorral();else if(tab==='reservas')h+=viewReservas();else h+=viewHistorico();
+  else if(tab==='ingredientes')h+=viewIngredientes()+viewRaciones();else if(tab==='campo')h+=viewCampo()+viewRespaldo();else if(tab==='cosecha')h+=viewCosecha();else if(tab==='rescorral')h+=viewResCorral(false);else if(tab==='rescorralt')h+=viewResCorral(true);else if(tab==='reservas')h+=viewReservas();else if(tab==='pesadas')h+=viewPesadas();else h+=viewHistorico();
   document.getElementById('main').innerHTML=h;
-  if(tab==='cosecha')drawCosecha();
+  if(tab==='cosecha'){drawCosecha();drawHist();}
   if(kp){var ne=document.querySelectorAll('#main .scroll-y');for(j=0;j<ne.length&&j<sc.length;j++)ne[j].scrollTop=sc[j];window.scrollTo(0,sy);
     if(fid){var fe=document.getElementById(fid);if(fe){try{fe.focus({preventScroll:true});}catch(e){}}}}
   if(keepQ){var qi=document.getElementById('q');if(qi){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length);}}
@@ -617,28 +650,40 @@ function ganTabla(gan,full,tc){var rl=gan.rl,i,h='',nc=4+(full?1:0)+(tc?1:0);
     h+='</div>';}
   h+='<div class="tw"><table><thead><tr><th>Recurso forrajero</th><th class="r">Lotes</th><th class="r">Superficie (ha)</th><th class="r">%</th>'+(full?'<th class="r">Con hacienda hoy (ha)</th>':'')+(tc?'<th class="r" style="white-space:normal;min-width:120px">Tasa de crecimiento bruta actual estimada (kg MS/ha/día)</th>':'')+'</tr></thead><tbody>';
   for(i=0;i<rl.length;i++){var x=rl[i];h+='<tr><td class="tdname">'+(x[0]?rDot(x[0])+esc(rName(x[0])):'<span class="bdg bn">Sin actividad en el Plan de Uso</span>')+'</td><td class="r">'+f(x[1].n)+'</td><td class="r">'+f(x[1].ha,2)+'</td><td class="r">'+f(x[1].ha/gan.ha*100,1)+'%</td>'+(full?'<td class="r">'+f(x[1].hac,2)+'</td>':'')+(tc?'<td class="r">'+tcCell(x[0])+'</td>':'')+'</tr>';}
-  if(!rl.length)h+='<tr><td colspan="'+nc+'"><div class="empty">No hay lotes ganaderos en la campaña '+esc(campName(CAMP))+'. Se sugieren desde el Plan de Uso (actividades GAN) y se corrigen en la solapa Lotes.</div></td></tr>';
+  if(!rl.length)h+='<tr><td colspan="'+nc+'"><div class="empty">No hay lotes ganaderos en la campaña '+esc(campName(CAMP))+'. Se sugieren desde el Plan de Uso (actividades GAN) y se corrigen por lote en Existencias (Lotes: recurso y superficie ganadera actual).</div></td></tr>';
   else{var tp=tc?tcPond(gan):null;
     h+='<tr class="tr-ref"><td>Total'+(tc?' · ponderado por superficie':'')+'</td><td class="r">'+f(gan.n-gan.sinHa)+'</td><td class="r">'+f(gan.ha,2)+'</td><td class="r">100,0%</td>'+(full?'<td class="r">'+f(gan.hac,2)+'</td>':'')+
       (tc?'<td class="r">'+f(tp.v,1)+(tp.nS&&tp.v!==null?' <span class="bdg by" title="Falta cargar '+tp.nS+' recursos ('+f(tp.haS,2)+' ha)">parcial</span>':'')+'</td>':'')+'</tr>';}
   return h+'</tbody></table></div>';}
-function viewPotreros(){return viewPotreros0()+viewCorrales();}
-function viewPotreros0(){var ps=byName(vals(S.lotes)),u=usos(),i,d=hoy();
-  var gan=ganInfo();
-  function mc(l,v2,u2){return '<div class="mc"><div class="mc-lbl">'+l+'</div><div class="mc-val">'+v2+(u2?'<span class="mc-unit">'+u2+'</span>':'')+'</div></div>';}
-  var h='<div class="card"><div class="chd"><span class="ct">Superficie ganadera actual · campaña '+esc(campName(CAMP))+'</span></div>';
-  h+='<div class="metrics" style="margin-bottom:12px">'+mc('Superficie ganadera',f(gan.ha,2),'ha')+mc('Lotes',f(gan.n))+mc('Con hacienda hoy',f(gan.hac,2),'ha')+mc('Libre hoy',f(gan.ha-gan.hac,2),'ha')+'</div>';
-  h+=ganTabla(gan,true);
-  var notas=[];if(gan.man)notas.push(gan.man+' lotes corregidos a mano');if(gan.sinHa)notas.push(gan.sinHa+' lotes ganaderos sin superficie en el sistema (no suman)');
-  h+='<div class="pnote">Se sugiere desde el Plan de Uso: lotes con actividad ganadera (GAN) en la campaña elegida. Se corrige por lote en la columna “Superficie ganadera actual”. El recurso es la actividad del lote en esa campaña.'+(notas.length?' '+notas.join(' · ')+'.':'')+'</div></div>';
+function viewPotreros(){return viewLotesPU()+viewCorrales();}
+/* Lotes y Corrales (BUILD 95): solo lo que viene del Plan de Uso, sin edición */
+var PFU={campo:'',rec:''};
+function viewLotesPU(){var ps=byName(vals(S.lotes)),i,n=0,tot=0;
+  var co='<option value="">Todos</option>';for(var ck in S.campos)co+='<option value="'+ck+'"'+(PFU.campo===ck?' selected':'')+'>'+esc(S.campos[ck].nombre)+'</option>';
+  var ro='<option value="">Todos</option>',rs=byName(vals(S.tipos));for(i=0;i<rs.length;i++)ro+='<option value="'+rs[i].id+'"'+(PFU.rec===rs[i].id?' selected':'')+'>'+esc(rs[i].nombre)+'</option>';
+  ro+='<option value="-"'+(PFU.rec==='-'?' selected':'')+'>Sin actividad en el Plan de Uso</option>';
+  var h='<div class="card"><div class="chd"><span class="ct">Lotes · Plan de Uso · campaña '+esc(campName(CAMP))+'</span><div class="tools"><input type="search" id="q" placeholder="Buscar" value="'+esc(q)+'" oninput="setQ(this.value)"></div></div>';
+  h+='<div class="tw scroll-y"><table><thead><tr><th style="vertical-align:bottom">Lote</th><th>Campo'+fcol('fu_campo','PFU.campo',co)+'</th><th class="r" style="vertical-align:bottom">Superficie (ha)</th><th>Recurso '+esc(campName(CAMP))+' según Plan de Uso'+fcol('fu_rec','PFU.rec',ro)+'</th><th style="vertical-align:bottom">Ganadero según Plan de Uso</th></tr></thead><tbody>';
+  for(i=0;i<ps.length;i++){var p2=ps[i],rec=recPU(p2.id,CAMP),as=actsDe(p2.id,CAMP),gp=false;for(var j=0;j<as.length;j++)if(esGan(as[j].tipoActividadId))gp=true;
+    if(!match(p2.nombre+' '+rName(rec)))continue;if(PFU.campo&&p2.campoId!==PFU.campo)continue;if(PFU.rec&&(PFU.rec==='-'?!!rec:rec!==PFU.rec))continue;
+    n++;if(p2.ha)tot+=p2.ha;
+    h+='<tr><td class="tdname">'+esc(p2.nombre)+'</td><td>'+esc(campoName(p2.campoId))+'</td><td class="r">'+(p2.ha?f(p2.ha,2):'<span class="bdg by">Falta</span>')+'</td><td>'+(rec?rDot(rec)+esc(rName(rec)):'<span class="msg">sin actividad</span>')+'</td><td>'+(gp?'Sí':'No')+'</td></tr>';}
+  if(!n)h+='<tr><td colspan="5"><div class="empty">Ningún lote coincide con los filtros.</div></td></tr>';
+  h+='<tr class="tr-ref"><td>Total filtrado · '+f(n)+' lotes</td><td></td><td class="r">'+f(tot,2)+'</td><td colspan="2"></td></tr></tbody></table></div>';
+  return h+'<div class="pnote">Datos del Plan de Uso del Suelo (solo lectura). El recurso forrajero y la superficie ganadera que usa esta herramienta se corrigen en Existencias → Lotes: recurso y superficie ganadera actual.</div></div>';}
+var LGOPEN=false;
+function abrirLotesGan(){LGOPEN=true;render();setTimeout(function(){var e=document.getElementById('lotesgan');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},30);}
+function viewLotesGan(){var ps=byName(vals(S.lotes)),u=usos(),i,d=hoy();
+  if(!LGOPEN)return '<div class="card" id="lotesgan"><div class="chd"><span class="ct">Lotes: recurso y superficie ganadera actual · '+f(ps.length)+' lotes</span><button class="btn pri" onclick="abrirLotesGan()">Mostrar lotes</button></div><div class="msg">Acá se corrige por lote el recurso forrajero y si el lote es superficie ganadera en la campaña; el cuadro de superficie y carga de arriba se recalcula con esas correcciones.</div></div>';
+  var h='';
   var ro='<option value="">Todos</option>',rs=byName(vals(S.tipos));
   for(i=0;i<rs.length;i++)ro+='<option value="'+rs[i].id+'"'+(PFP.rec===rs[i].id?' selected':'')+'>'+esc(rs[i].nombre)+'</option>';
   ro+='<option value="-"'+(PFP.rec==='-'?' selected':'')+'>Sin actividad en el Plan de Uso</option><option value="m"'+(PFP.rec==='m'?' selected':'')+'>Corregidos a mano</option>';
   var co='<option value="">Todos</option>';for(var ck in S.campos)co+='<option value="'+ck+'"'+(PFP.campo===ck?' selected':'')+'>'+esc(S.campos[ck].nombre)+'</option>';
   var eo='<option value="">Todos</option>';for(var ek in EST_POT)eo+='<option value="'+ek+'"'+(PFP.est===ek?' selected':'')+'>'+EST_POT[ek][0]+'</option>';
   var go='<option value="">Todos</option>',gl=[['1','Sí'],['0','No'],['m','Corregidos a mano']];for(i=0;i<gl.length;i++)go+='<option value="'+gl[i][0]+'"'+(PFP.gan===gl[i][0]?' selected':'')+'>'+gl[i][1]+'</option>';
-  h+='<div class="card"><div class="chd"><span class="ct">Lotes</span><div class="tools">'+
-    '<input type="search" id="q" placeholder="Buscar" value="'+esc(q)+'" oninput="setQ(this.value)"></div></div>'+(msg?'<div style="margin-bottom:8px">'+msgHtml()+'</div>':'');
+  h+='<div class="card" id="lotesgan"><div class="chd"><span class="ct">Lotes: recurso y superficie ganadera actual</span><div class="tools">'+
+    '<input type="search" id="q" placeholder="Buscar" value="'+esc(q)+'" oninput="setQ(this.value)"><button class="btn pri" onclick="LGOPEN=false;render()">Ocultar lotes</button></div></div>'+(msg?'<div style="margin-bottom:8px">'+msgHtml()+'</div>':'');
   var fsel=fcol;
   h+='<div class="tw scroll-y"><table><thead><tr><th style="vertical-align:bottom">Lote</th><th>Campo'+fsel('fp_campo','PFP.campo',co)+'</th><th class="r" style="vertical-align:bottom">Superficie (ha)</th><th>Recurso '+esc(campName(CAMP))+fsel('fp_rec','PFP.rec',ro)+'</th><th>Superficie ganadera actual'+fsel('fp_gan','PFP.gan',go)+'</th><th>Estado'+fsel('fp_est','PFP.est',eo)+'</th><th>Último inicio</th><th>Último fin</th><th class="r">Días</th><th class="r">Pastoreos</th></tr></thead><tbody>';
   var tot=0,n=0;
@@ -667,7 +712,7 @@ function corErr(t){CORF.err=t;render();}
 function nuevoCor(){if(!CAN)return;var cs=vals(S.campos);CORF={id:null,nombre:'',campoId:cs.length===1?cs[0].id:'',tipo:'',cap:'',activo:true,obs:'',err:''};render();var e=document.getElementById('cor_nom');if(e)e.focus();}
 function editCor(id){if(!CAN||COR_PA)return;var c=S.corrales[id];if(!c)return;CORF={id:id,nombre:c.nombre,campoId:c.campoId||'',tipo:c.tipo||'',cap:c.capacidad!=null?String(c.capacidad):'',activo:c.activo!==false,obs:c.obs||'',err:''};render();}
 function viewCorrales(){var xs=vals(S.corrales).sort(function(a,b){var x=campoName(a.campoId).localeCompare(campoName(b.campoId),'es');return x||(a.nombre||'').localeCompare(b.nombre||'','es');}),i,ed=CAN&&!COR_PA,d=hoy();
-  var h='<div class="card" style="margin-top:12px"><div class="chd"><span class="ct">Corrales de inicio y recría <span style="font-weight:400">· '+f(xs.length)+'</span></span><div class="tools">'+(ed&&!CORF?'<button class="btn pri" onclick="nuevoCor()">+ Nuevo corral</button>':'')+'</div></div>';
+  var h='<div class="card" style="margin-top:12px"><div class="chd"><span class="ct">Corrales <span style="font-weight:400">· '+f(xs.length)+'</span></span><div class="tools">'+(ed&&!CORF?'<button class="btn pri" onclick="nuevoCor()">+ Nuevo corral</button>':'')+'</div></div>';
   if(CORF){var C=CORF,co='<option value="">Elegí</option>',cs=byName(vals(S.campos));for(i=0;i<cs.length;i++)co+='<option value="'+cs[i].id+'"'+(C.campoId===cs[i].id?' selected':'')+'>'+esc(cs[i].nombre)+'</option>';
     var to='<option value="">Elegí</option>';for(var k in TIPOS_COR)to+='<option value="'+k+'"'+(C.tipo===k?' selected':'')+'>'+TIPOS_COR[k]+'</option>';
     var enUso=C.id?corUsos(C.id):0;
@@ -689,7 +734,7 @@ function viewCorrales(){var xs=vals(S.corrales).sort(function(a,b){var x=campoNa
   if(!xs.length)h+='<tr><td colspan="8"><div class="empty">Todavía no hay corrales. Creá uno con “+ Nuevo corral”.</div></td></tr>';
   return h+'</tbody></table></div><div class="pnote">'+(COR_PA?'Los corrales vienen del sistema. ':'Catálogo propio de esta herramienta (anotado en la ficha de integración). ')+'Un corral se usa como un lote más en Pastoreos (iniciar, entradas, salidas y pases) y en Suplementación, pero no tiene superficie ni recurso forrajero: toda la alimentación es suplemento y no entra en la cosecha de pasto. Ocupación = cabezas hoy ÷ capacidad.</div></div>';}
 function guardarCor(){if(!CAN||COR_PA||!CORF)return;var C=CORF,nom=(C.nombre||'').replace(/^\s+|\s+$/g,'').replace(/\s+/g,' '),i,xs=vals(S.corrales),ls=vals(S.lotes);
-  if(!nom)return corErr('Escribí un nombre.');if(!C.campoId||!S.campos[C.campoId])return corErr('Elegí el campo.');if(!TIPOS_COR[C.tipo])return corErr('Elegí el tipo (Inicio o Recría).');
+  if(!nom)return corErr('Escribí un nombre.');if(!C.campoId||!S.campos[C.campoId])return corErr('Elegí el campo.');if(!TIPOS_COR[C.tipo])return corErr('Elegí el tipo (Inicio, Recría o Terminación).');
   var cap=null;if(String(C.cap||'').replace(/\s/g,'')!==''){cap=num(C.cap);if(cap===null||cap<=0||Math.round(cap)!==cap)return corErr('La capacidad tiene que ser un número entero de cabezas mayor que cero (o dejala vacía).');}
   for(i=0;i<xs.length;i++)if(xs[i].id!==C.id&&(xs[i].nombre||'').toLowerCase()===nom.toLowerCase())return corErr('Ya existe el corral “'+nom+'”.');
   for(i=0;i<ls.length;i++)if((ls[i].nombre||'').toLowerCase()===nom.toLowerCase())return corErr('“'+nom+'” es el nombre de un lote: elegí otro para no confundirlos.');
@@ -817,7 +862,7 @@ function viewCampo(){var c=S.cfg,k=c.coef||{},dis=CAN?'':' disabled';
     (CAN?'<div class="form-actions"><button class="btn pri" onclick="guardarCampo()">Guardar</button><button class="btn" onclick="restaurarCoef()">↺ Restaurar valores del Excel</button>'+msgHtml()+'</div>':'')+
     '</div><div class="pnote">EV/cab = a + b·P + c·ADPV + d·P·ADPV, con P = peso promedio ponderado (kg/cab) y ADPV = (kg salida − kg entrada) / días / cab. Cosecha total = EV × días × consumo por EV. Un ADPV fuera del rango válido se toma como error de pesada y el pastoreo no suma. El consumo % del peso vivo se usa en el requerimiento de forraje de Existencias.</div></div>';}
 /* ---------- RESPALDO de los datos propios (gan_*) de la empresa activa ---------- */
-var BK_KEYS=['gan_pastoreos','gan_insumos_ms','gan_superficie','gan_recurso','gan_tasas','gan_cfg','gan_pendientes','gan_raciones','gan_rodeos','gan_negocios','gan_reservas','gan_corrales'],BK=null;
+var BK_KEYS=['gan_pastoreos','gan_insumos_ms','gan_superficie','gan_recurso','gan_tasas','gan_cfg','gan_pendientes','gan_raciones','gan_rodeos','gan_negocios','gan_reservas','gan_corrales','gan_pesadas'],BK=null;
 function viewRespaldo(){if(!CAN_ADM)return '';var n=vals(S.pastoreos).length,h='<div class="card"><div class="chd"><span class="ct">Respaldo de datos · '+esc(empName())+'</span></div>';
   h+='<div class="msg" style="margin-bottom:10px">Los datos de esta herramienta se guardan solo en este navegador. Descargá un respaldo con frecuencia; con él podés pasar los datos a otra computadora o recuperarlos si se borra el navegador.</div>';
   h+='<div class="tools"><button class="btn pri" onclick="descargarRespaldo()">Descargar respaldo</button><label class="btn" for="bk_file" style="display:inline-block">Restaurar respaldo…</label><input type="file" id="bk_file" accept=".json,application/json" style="display:none" onchange="leerRespaldo(this)"><span class="msg">'+f(n)+' pastoreos en este navegador</span></div>';
@@ -880,19 +925,23 @@ function hoy(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+
 function newId(){return 'm'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);}
 function cName(id){var c=S.categorias[id];return c?c.nombre:'?';}
 function pName(id){var p=LT(id);return p?p.nombre:'?';}
-function tipoLbl(m){return (TIPOS[m.tipo]?TIPOS[m.tipo].n:m.tipo)+(m.cierra&&m.tipo!=='fin'?' · cierre':'');}
+function tipoLbl(m){if(m.aTerm)return (sgn(m)==='S'?'Traslado salida a Corral terminación':'Traslado entrada desde campo')+(m.cierra?' · cierre':'');return (TIPOS[m.tipo]?TIPOS[m.tipo].n:m.tipo)+(m.cierra&&m.tipo!=='fin'?' · cierre':'');}
 function sgn(m){return TIPOS[m.tipo]?TIPOS[m.tipo].s:'';}
 function fFecha(s){return s?dFmt(pd(s)):'—';}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function catOptions(sel,soloCon){var cs=vals(S.categorias).sort(function(a,b){return (a.orden||0)-(b.orden||0);}),h='<option value="">Elegí</option>';
   for(var i=0;i<cs.length;i++){if(soloCon&&!soloCon[cs[i].id])continue;if(!cs[i].activo&&cs[i].id!==sel&&!soloCon)continue;
     h+='<option value="'+cs[i].id+'"'+(cs[i].id===sel?' selected':'')+'>'+esc(cs[i].nombre)+(soloCon?' ('+f(soloCon[cs[i].id].cab)+' cab)':'')+'</option>';}return h;}
-function potOptions(sel,excluir){var ps=byName(vals(S.lotes)),h='<option value="">Elegí</option>';
-  for(var i=0;i<ps.length;i++){if(!ps[i].activo||ps[i].id===excluir)continue;var og=openOf(ps[i].id);
-    h+='<option value="'+ps[i].id+'"'+(ps[i].id===sel?' selected':'')+'>'+esc(ps[i].nombre)+(og?' · con hacienda':'')+'</option>';}
-  var cs=byName(vals(S.corrales||{})),oc='';for(i=0;i<cs.length;i++){if((!cs[i].activo&&cs[i].id!==sel)||cs[i].id===excluir)continue;var oc2=openOf(cs[i].id);
-    oc+='<option value="'+cs[i].id+'"'+(cs[i].id===sel?' selected':'')+'>'+esc(cs[i].nombre)+' (corral)'+(oc2?' · con hacienda':'')+'</option>';}
-  if(oc)h+='<optgroup label="Corrales">'+oc+'</optgroup>';return h;}
+function potOptions(sel,excluir,soloLotes,modo){var ps=modo==='term'?[]:byName(vals(S.lotes)),h='<option value="">Elegí</option>',ol='',i;
+  for(i=0;i<ps.length;i++){if(!ps[i].activo||ps[i].id===excluir)continue;var og=openOf(ps[i].id);
+    ol+='<option value="'+ps[i].id+'"'+(ps[i].id===sel?' selected':'')+'>'+esc(ps[i].nombre)+(og?' · con hacienda':'')+'</option>';}
+  if(ol)h+='<optgroup label="Lotes">'+ol+'</optgroup>';
+  /* BUILD 90: corrales agrupados por tipo */
+  var cs=soloLotes?[]:byName(vals(S.corrales||{})),grp={inicio:'',recria:'',terminacion:'',otro:''};
+  for(i=0;i<cs.length;i++){if((!cs[i].activo&&cs[i].id!==sel)||cs[i].id===excluir)continue;if(modo&&lugAmb(cs[i].id)!==modo)continue;var oc2=openOf(cs[i].id),gk=grp.hasOwnProperty(cs[i].tipo)?cs[i].tipo:'otro';
+    grp[gk]+='<option value="'+cs[i].id+'"'+(cs[i].id===sel?' selected':'')+'>'+esc(cs[i].nombre)+(oc2?' · con hacienda':'')+'</option>';}
+  var tit={inicio:'Corral inicio',recria:'Corral recría',terminacion:'Corral terminación',otro:'Corrales sin tipo'};
+  for(var gk2 in grp)if(grp[gk2])h+='<optgroup label="'+tit[gk2]+'">'+grp[gk2]+'</optgroup>';return h;}
 
 /* ---- estado de un pastoreo ---- */
 function sortMovs(movs){var a=[];for(var i=0;i<movs.length;i++)a.push({m:movs[i],i:i});
@@ -971,12 +1020,12 @@ function viewPastoreos(){if(SEL){if(S.pastoreos[SEL])return viewDetalle(S.pastor
   var tha=0;for(var kk in thas)tha+=thas[kk];
   if(rows.length)h+='<tr class="tr-ref"><td>Total calculados</td><td class="r">'+f(tha,2)+'</td><td colspan="6"></td><td class="r">'+f(tsp)+'</td><td class="r">'+f(tms)+'</td><td class="r">'+(tha?f(tms2/tha):'—')+'</td><td colspan="2"></td></tr>';
   return h+'</tbody></table></div><div class="pnote">kg MS pasto/ha = cosecha de pasto del pastoreo ÷ superficie del lote. En el total, cada lote suma su superficie una sola vez aunque tenga varios pastoreos: el valor es la cosecha acumulada por hectárea de los lotes filtrados.</div></div>';}
-function haCell(p){if(p&&p.cor)return '—';return p&&p.ha?f(p.ha,2):'<span class="bdg by" title="Cargá la superficie en la solapa Lotes">Falta</span>';}
+function haCell(p){if(p&&p.cor)return '—';return p&&p.ha?f(p.ha,2):'<span class="bdg by" title="El lote no tiene superficie en el sistema (Plan de Uso)">Falta</span>';}
 function estBadge(e){return e==='ok'?'<span class="bdg bg">Calculado</span>':e==='abierto'?'<span class="bdg by">En curso</span>':'<span class="bdg br">Error</span>';}
 
 /* ---- iniciar ---- */
 function nuevoIniciar(){setAct('iniciar',{loteId:'',extra:[],fecha:hoy(),campaniaId:CAMP,tipoActividadId:'',lotes:[{rod:'',cat:'',cab:'',kg:''}]});}
-function lotesHtml(){var cid=FORM.loteId&&LT(FORM.loteId)?LT(FORM.loteId).campoId:'';
+function lotesHtml(){var cid=FORM.loteId&&LT(FORM.loteId)?LT(FORM.loteId).campoId:'';CUR_AMB=FORM.loteId?lugAmb(FORM.loteId):null;
   var h='<div class="wide tw" style="grid-column:1/-1"><table><thead><tr><th>Rodeo</th><th>Categoría</th><th class="r">Cabezas</th><th class="r">kg/cab (pesada de entrada)</th><th></th></tr></thead><tbody>';
   for(var i=0;i<FORM.lotes.length;i++){var l=FORM.lotes[i];
     h+='<tr><td><select class="ed" aria-label="Rodeo" onchange="FORM.lotes['+i+'].rod=this.value"'+(cid?'':' disabled')+'>'+(cid?rodOptions(cid,l.rod):'<option>Elegí el lote</option>')+'</select></td><td><select class="ed" aria-label="Categoría" onchange="FORM.lotes['+i+'].cat=this.value">'+catOptions(l.cat)+'</select></td><td class="r"><input class="ed" inputmode="numeric" style="width:90px;text-align:right" value="'+esc(l.cab)+'" oninput="FORM.lotes['+i+'].cab=this.value"></td>'+
@@ -1017,6 +1066,7 @@ function guardarIniciar(){if(!CAN||FORM.busy)return;
   var todos=[FORM.loteId].concat(FORM.extra||[]),k;
   for(k=0;k<todos.length;k++){if(k&&openOf(todos[k]))return ferr(pName(todos[k])+' ya tiene un pastoreo en curso.');
     var last=lastFin(todos[k]);if(last&&FORM.fecha<last)return ferr('El último pastoreo de '+pName(todos[k])+' terminó el '+fFecha(last)+'. La entrada no puede ser anterior.');}
+  for(var ai=0;ai<ls.length;ai++){var ae0=ambErrRod(ls[ai].rod||'',FORM.loteId,'');if(ae0)return ferr(ae0);}
   var movs=[];for(var i=0;i<ls.length;i++)movs.push(conRod({id:newId(),fecha:FORM.fecha,tipo:'inicio',categoriaId:ls[i].cat,cab:ls[i].cab,kg:ls[i].kg,obs:''},ls[i].rod));
   var doc={campaniaId:FORM.campaniaId,loteId:FORM.loteId,loteIds:todos.length>1?todos:null,num:nextNum(FORM.loteId),tipoActividadId:FORM.tipoActividadId||null,movs:movs,supl:[],creado:new Date().toISOString()};if(cor)doc.corralId=FORM.loteId;
   var nid=savePast(null,doc);if(!nid)return ferr(LS_ERR);
@@ -1025,7 +1075,7 @@ function guardarIniciar(){if(!CAN||FORM.busy)return;
 function lastFin(pid){var gs=vals(S.pastoreos),t=null;for(var i=0;i<gs.length;i++){if(!inG(gs[i],pid))continue;var x=finOf(gs[i]);if(x&&(t===null||x>t))t=x;}return t;}
 
 /* ===================== DETALLE ===================== */
-function viewDetalle(g){calc();var o=BYG[g.id],p={nombre:gName(g),ha:gHa(g)},cerrado=isClosed(g),ini=iniOf(g),fin=finOf(g),i;
+function viewDetalle(g){calc();CUR_AMB=lugAmb(g.loteId);var o=BYG[g.id],p={nombre:gName(g),ha:gHa(g)},cerrado=isClosed(g),ini=iniOf(g),fin=finOf(g),i;
   var e=!o?'err':(o.err.length||o.adFuera)?'err':o.abierto?'abierto':'ok';
   var st=stockOf(g.movs||[],cerrado?null:hoy()).st,t=totSt(st),stR=stockRC(g.movs||[],cerrado?null:hoy()).st;
   var h='<div class="card"><div class="chd"><span class="ct"><button class="btn pri" onclick="volver()">← Volver</button>&nbsp; <span style="font-size:18px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text);vertical-align:middle">'+esc(p.nombre||'?')+'</span> · pastoreo #'+g.num+'</span>'+estBadge(e)+'</div>';
@@ -1071,22 +1121,23 @@ function mini(l,v){return '<div class="mc" style="border-left-color:var(--border
 
 /* ---- agregar / retirar / pase ---- */
 var TIPOS_E=['pase_e','tras_e','compra','nac'],TIPOS_E_NUEVA=['tras_e','compra','nac'] /* “Pase entrada” ya no se carga a mano: lo genera el pase desde el lote de origen */,TIPOS_S=['tras_s','venta','cesion','mort'];
-function abrirMov(k){if(k!=='agregar')return abrirSalida(k);var d={fecha:hoy(),tipo:k==='agregar'?'tras_e':k==='retirar'?'tras_s':'pase_s',cat:'',rc:'',rod:k==='agregar'?lastRod(S.pastoreos[SEL]):'',cab:'',kg:'',obs:'',destino:'',confAd:false};setAct(k,d);}
-function tipoOpts(list,sel2){var h='';for(var i=0;i<list.length;i++)h+='<option value="'+list[i]+'"'+(list[i]===sel2?' selected':'')+'>'+TIPOS[list[i]].n+'</option>';return h;}
+function abrirMov(k){if(k!=='agregar')return abrirSalida(k);var d={fecha:hoy(),tipo:k==='agregar'?'':k==='retirar'?'tras_s':'pase_s',cat:'',rc:'',rod:k==='agregar'?lastRod(S.pastoreos[SEL]):'',cab:'',kg:'',obs:'',destino:'',confAd:false};setAct(k,d);}
+function tipoOpts(list,sel2,elegi){var h=elegi?'<option value=""'+(sel2?'':' selected')+'>Elegí</option>':'';for(var i=0;i<list.length;i++)h+='<option value="'+list[i]+'"'+(list[i]===sel2?' selected':'')+'>'+TIPOS[list[i]].n+'</option>';return h;}
 function formMov(g){if(ACT!=='agregar')return formSalida(g);var st=stockRC(g.movs,FORM.fecha||hoy()).st,tit=ACT==='agregar'?'Entradas hacienda':ACT==='retirar'?'Salidas hacienda':'Pase a otro lote';
   if(ACT!=='agregar'&&FORM.rc&&!FORM.kgTouched&&kgProm(st,FORM.rc))FORM.kg=String(Math.round(kgProm(st,FORM.rc)));
   var h='<div class="form form-c"><label class="wide" style="text-transform:none;font-size:12px;color:var(--text);font-weight:600">'+tit+'</label>'+recPastHtml(g)+rodLoteHtml(g)+
     '<label>Fecha'+inp('fecha','date')+'</label>';
+  if(ACT==='agregar'&&!FORM.tipo)return h+'<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_E_NUEVA,FORM.tipo,true))+'</label><div class="msg" style="grid-column:1/-1">Elegí el movimiento para cargar el resto de los datos.</div><div class="form-actions"><button class="btn" onclick="cerrarAct()">Cancelar</button>'+formMsg()+'</div></div>';
   if(ACT==='agregar'&&FORM.tipo==='nac'){var oj=catOrejano(),rl=rodsEnLote(g),ro='<option value="">Elegí</option>',rk=[],x;for(x in rl)rk.push(x);
     rk.sort(function(a,b){if(!a)return 1;if(!b)return -1;return rodName(a).localeCompare(rodName(b),'es');});
     if(FORM.rodN==null){if(rl.hasOwnProperty(FORM.rod||'')&&FORM.rod)FORM.rodN=FORM.rod;else if(rk.length===1)FORM.rodN=rk[0];}
     for(var ri=0;ri<rk.length;ri++)ro+='<option value="'+rk[ri]+'"'+(FORM.rodN===rk[ri]?' selected':'')+'>'+esc(rodLbl(rk[ri]))+' ('+f(rl[rk[ri]])+' cab)</option>';
     if(oj)FORM.cat=oj;
-    h+='<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_E_NUEVA,FORM.tipo))+'</label><label>Rodeo'+sel('rodN',ro)+'</label>'+
+    h+='<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_E_NUEVA,FORM.tipo,true))+'</label><label>Rodeo'+sel('rodN',ro)+'</label>'+
       '<label>Categoría<select class="ed" disabled><option>'+esc(oj?cName(oj):'Sin categoría Orejano')+'</option></select></label>';
     if(FORM.rodN!=null&&FORM.rodN!==''||rl.hasOwnProperty('')&&FORM.rodN===''){var sr=stockRC(g.movs,FORM.fecha||hoy()).st,cs=[];for(x in sr)if(rcRod(x)===(FORM.rodN||'')&&sr[x].cab>0)cs.push(esc(cName(rcCat(x)))+' '+f(sr[x].cab)+' cab');
       h+='<div class="msg" style="grid-column:1/-1">'+esc(rodName(FORM.rodN))+' en el lote: <b>'+(cs.join(' · ')||'sin hacienda')+'</b></div>';}}
-  else if(ACT==='agregar')h+='<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_E_NUEVA,FORM.tipo))+'</label><label>Rodeo'+sel('rod',rodOptions(campoDeG(g),FORM.rod,'',rodsEnLote(g)))+'</label><label>Categoría'+sel('cat',catOptions(FORM.cat))+'</label>';
+  else if(ACT==='agregar')h+='<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_E_NUEVA,FORM.tipo,true))+'</label><label>Rodeo'+sel('rod',rodOptions(campoDeG(g),FORM.rod,'',rodsEnLote(g)))+'</label><label>Categoría'+sel('cat',catOptions(FORM.cat))+'</label>';
   else{if(ACT==='retirar')h+='<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_S,FORM.tipo))+'</label>';
     else h+='<label>Lote destino'+sel('destino',potOptions(FORM.destino,g.loteId))+'</label>';
     h+='<label>Rodeo · categoría'+sel('rc',rcOptions(st,FORM.rc))+'</label>';}
@@ -1101,11 +1152,13 @@ function formMov(g){if(ACT!=='agregar')return formSalida(g);var st=stockRC(g.mov
 function guardarMov(){if(!CAN||FORM.busy||!S.pastoreos[SEL])return;var g=clone(S.pastoreos[SEL]),ini=iniOf(g);
   if(!okFecha(FORM.fecha))return ferr('La fecha tiene que ser válida y no posterior a hoy.');
   if(ini&&FORM.fecha<ini)return ferr('La fecha no puede ser anterior al inicio del pastoreo ('+fFecha(ini)+').');
+  if(ACT==='agregar'&&!FORM.tipo)return ferr('Elegí el movimiento.');
   if(ACT!=='agregar'){if(!FORM.rc)return ferr('Elegí el rodeo y la categoría.');FORM.cat=rcCat(FORM.rc);FORM.rod=rcRod(FORM.rc);}
   else if(FORM.tipo==='nac'){var rlN=rodsEnLote(g);if(FORM.rodN==null||!rlN.hasOwnProperty(FORM.rodN))return ferr('Elegí el rodeo donde nacieron: tiene que tener hacienda en el lote.');
     FORM.rod=FORM.rodN;if(!catOrejano())return ferr('No existe la categoría Orejano: creala en Categorías.');FORM.cat=catOrejano();}
   else if(!FORM.rod&&rodReq(campoDeG(g)))return ferr('Elegí el rodeo.');
   if(!FORM.cat)return ferr('Elegí la categoría.');
+  if(ACT==='agregar'){var ae1=ambErrRod(FORM.rod||'',g.loteId,'');if(ae1)return ferr(ae1);}
   var cab=num(FORM.cab),kg=num(FORM.kg),tipo=ACT==='pase'?'pase_s':FORM.tipo;
   if(cab===null||cab<=0||Math.round(cab)!==cab)return ferr('Las cabezas tienen que ser un número entero mayor que cero.');
   if(tipo!=='mort'&&(kg===null||kg<0||(kg===0&&tipo!=='nac')||kg>1200))return ferr('Cargá la pesada en kg por cabeza (entre 1 y 1.200'+(tipo==='nac'?'; en nacimiento puede ser 0':'')+').');
@@ -1124,12 +1177,12 @@ function guardarMov(){if(!CAN||FORM.busy||!S.pastoreos[SEL])return;var g=clone(S
   var gid=SEL;if(!savePast(gid,g))return ferr(LS_ERR);
   if(dest&&!savePast(dest.id,dest.doc))return ferr(LS_ERR+' La salida se guardó: cargá la entrada en el destino a mano.');ACT=null;FORM=null;render();}
 /* prepara la entrada en el lote destino: se suma al pastoreo en curso o inicia uno nuevo */
-function prepDestino(pid,fecha,items,desde,camp,recSel){var od=openOf(pid),movs=[],i;
+function prepDestino(pid,fecha,items,desde,camp,recSel,aT){var od=openOf(pid),movs=[],i,ob=(aT?'Traslado desde ':'Pase desde ')+desde;
   if(od){var di=iniOf(od);if(di&&fecha<di)return 'El pastoreo en curso de '+pName(pid)+' empezó el '+fFecha(di)+'. El pase no puede ser anterior.';
-    var d=clone(od),id=d.id;delete d.id;for(i=0;i<items.length;i++)d.movs.push(conRod({id:newId(),fecha:fecha,tipo:'pase_e',categoriaId:items[i].cat,cab:items[i].cab,kg:items[i].kg,obs:'Pase desde '+desde},items[i].rod));
+    var d=clone(od),id=d.id;delete d.id;for(i=0;i<items.length;i++)d.movs.push(conRod({id:newId(),fecha:fecha,tipo:'pase_e',categoriaId:items[i].cat,cab:items[i].cab,kg:items[i].kg,obs:ob},items[i].rod));if(aT)d.movs[d.movs.length-1].aTerm=true;
     return {id:id,doc:d};}
   var lf=lastFin(pid);if(lf&&fecha<lf)return 'El último pastoreo de '+pName(pid)+' terminó el '+fFecha(lf)+'. El pase no puede ser anterior.';
-  for(i=0;i<items.length;i++)movs.push(conRod({id:newId(),fecha:fecha,tipo:'inicio',categoriaId:items[i].cat,cab:items[i].cab,kg:items[i].kg,obs:'Pase desde '+desde},items[i].rod));
+  for(i=0;i<items.length;i++){movs.push(conRod({id:newId(),fecha:fecha,tipo:'inicio',categoriaId:items[i].cat,cab:items[i].cab,kg:items[i].kg,obs:ob},items[i].rod));if(aT)movs[movs.length-1].aTerm=true;}
   if(esCor(pid))return {id:null,doc:{campaniaId:camp,loteId:pid,corralId:pid,num:nextNum(pid),tipoActividadId:null,movs:movs,supl:[],creado:new Date().toISOString()}};
   var tid=recSel||recDe(pid,camp);if(!tid)return pName(pid)+' no tiene actividad en el Plan de Uso para la campaña '+campName(camp)+'.';
   return {id:null,doc:{campaniaId:camp,loteId:pid,num:nextNum(pid),tipoActividadId:tid,movs:movs,supl:[],creado:new Date().toISOString()}};}
@@ -1186,6 +1239,7 @@ function guardarEdit(id){if(!CAN||FORM.busy)return;var g=clone(S.pastoreos[SEL])
     if(FORM.cierra&&sgn(m)!=='E'&&m.tipo!=='fin')m.cierra=true;else delete m.cierra;}
   var chk=stockOf(g.movs,null);if(chk.neg)return ferr('Con ese cambio quedarían '+f(chk.neg.cab)+' cabezas de '+cName(chk.neg.cat)+' el '+fFecha(chk.neg.fecha)+'.');
   var chkR=stockRC(g.movs,null);if(chkR.neg)return ferr('Con ese cambio quedarían '+f(chkR.neg.cab)+' cabezas de '+rcName(chkR.neg.cat)+' el '+fFecha(chkR.neg.fecha)+'.');
+  var ae3=ambErrG(g);if(ae3)return ferr(ae3);
   if(!savePast(SEL,g))return ferr(LS_ERR);ACT=null;FORM=null;render();}
 function borrarMov(id){if(!CAN_ADM)return;var g=clone(S.pastoreos[SEL]),out=[],cid=null,i;for(i=0;i<g.movs.length;i++)if(g.movs[i].id===id)cid=g.movs[i].cambioId||null;
   for(i=0;i<g.movs.length;i++)if(g.movs[i].id!==id&&!(cid&&g.movs[i].cambioId===cid))out.push(g.movs[i]);g.movs=out;delete g.id;
@@ -1248,10 +1302,11 @@ function viewExistencias(){calc();var ps=byName(vals(S.lotes)),i,rows=[],porCat=
     '</tbody></table></div><div class="pnote">La tasa neta es el forraje que tiene que crecer por hectárea y por día para sostener la carga actual con el consumo en % del peso vivo indicado. La bruta suma lo que se pierde por pisoteo, senescencia y rechazo: se compara con la tasa de crecimiento del recurso. El déficit bruto es el crecimiento que falta en toda la superficie ganadera; la necesidad de suplementación lo pasa a forraje consumido (el suplemento no tiene pérdidas de pastoreo) y es comparable con los kg MS de suplemento entregados.'+(ef==null?' Cargá la eficiencia de pastoreo para calcular la tasa bruta.':'')+(msg?' '+esc(msg):'')+'</div></div>';
   h+='</div>';
   /* superficie ganadera y carga */
-  h+='<div class="card"><div class="chd"><span class="ct">Superficie ganadera actual y carga</span><button class="btn" onclick="setTab(\'lotes\')">Corregir en Lotes</button></div>'+
-    '<div class="metrics" style="margin-bottom:12px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">'+mc('Superficie ganadera',f(G.ha,2),'ha',true)+mc('Carga',G.ha?f(tkL/G.ha):'—','kg/ha',true)+mc('Carga',G.ha?f(tevL/G.ha,2):'—','EV/ha',true)+mc('Cabezas/ha',G.ha?f(tcL/G.ha,2):'—')+'</div>'+
-    ganTabla(G,false,true)+'<div class="pnote">Carga = hacienda en pastoreo en lotes'+(tcC?' (sin las '+f(tcC)+' cabezas en corrales)':'')+' ÷ superficie ganadera actual (campaña '+esc(campName(CAMP))+'). La tasa de crecimiento bruta actual de cada recurso es un valor estimado que cargás vos (celdas verdes); el total la pondera por la superficie de cada recurso.'+(TP.nS&&TP.v!==null?' Es parcial: falta cargar '+TP.nS+' recursos ('+f(TP.haS,2)+' ha).':'')+(G.fuera?' Hay '+f(G.fuera)+' cabezas en lotes que no están marcados como superficie ganadera: igual suman a la carga.':'')+(G.man?' '+G.man+' lotes corregidos a mano.':'')+'</div></div>';
+  h+='<div class="card"><div class="chd"><span class="ct">Superficie ganadera actual y carga</span><button class="btn" onclick="abrirLotesGan()">Corregir por lote</button></div>'+
+    '<div class="metrics m6" style="margin-bottom:12px">'+mc('Superficie ganadera',f(G.ha,2),'ha',true)+mc('Con hacienda hoy',f(G.hac,2),'ha',true)+mc('Libre hoy',f(G.ha-G.hac,2),'ha',true)+mc('Carga',G.ha?f(tkL/G.ha):'—','kg/ha',true)+mc('Carga',G.ha?f(tevL/G.ha,2):'—','EV/ha',true)+mc('Cabezas/ha',G.ha?f(tcL/G.ha,2):'—')+'</div>'+
+    ganTabla(G,true,true)+'<div class="pnote">Carga = hacienda en pastoreo en lotes'+(tcC?' (sin las '+f(tcC)+' cabezas en corrales)':'')+' ÷ superficie ganadera actual (campaña '+esc(campName(CAMP))+'). La tasa de crecimiento bruta actual de cada recurso es un valor estimado que cargás vos (celdas verdes); el total la pondera por la superficie de cada recurso.'+(TP.nS&&TP.v!==null?' Es parcial: falta cargar '+TP.nS+' recursos ('+f(TP.haS,2)+' ha).':'')+(G.fuera?' Hay '+f(G.fuera)+' cabezas en lotes que no están marcados como superficie ganadera: igual suman a la carga.':'')+(G.man?' '+G.man+' lotes corregidos a mano.':'')+'</div></div>';
   h+='</div>';
+  h+=viewLotesGan();
   /* hacienda por lote */
   h+='<div class="card"><div class="chd"><span class="ct">Hacienda por lote'+(hayCor?' y corral':'')+' al '+fFecha(d)+'</span><span class="msg">'+f(rows.length)+(hayCor?' lotes y corrales ocupados':' lotes ocupados')+' · '+f(tc)+' cabezas · '+f(tk)+' kg · '+f(tev,1)+' EV</span></div>';
   h+='<div class="tw"><table><thead><tr><th>Lote</th><th class="r">Superficie (ha)</th><th>Recurso</th><th class="r">Días de ocupación</th><th>Hacienda</th><th class="r">Cabezas</th><th class="r">kg vivos</th><th class="r">EV</th><th class="r">kg/ha</th><th class="r">EV/ha</th></tr></thead><tbody>';
@@ -1274,10 +1329,18 @@ function rodLbl(id){if(!id)return 'Sin rodeo';var r=S.rodeos[id];return r?(r.neg
 function byRodLbl(a){return a.slice().sort(function(x,y){return rodLbl(x.id).localeCompare(rodLbl(y.id),'es',{numeric:true});});}
 function campoDeG(g){var L=g&&LT(g.loteId);return L?L.campoId:'';}
 var TENENCIAS={propia:'Propia',capitalizada:'Capitalizada'};
+/* ámbito de la unidad de negocio (BUILD 88): campo = lotes y corrales de inicio y recría; term = corrales de terminación.
+   Rodeo sin unidad o unidad sin ámbito cargado: cuenta como campo. */
+var AMBITOS={campo:'Campo (lotes y corrales de inicio y recría)',term:'Corral de terminación'},CUR_AMB=null;
+function rodAmb(rid){var R=rid&&S.rodeos[rid],N=R&&R.negocioId&&S.negocios[R.negocioId];return N&&N.ambito==='term'?'term':'campo';}
+function lugAmb(pid){var c=pid&&S.corrales&&S.corrales[pid];return c&&c.tipo==='terminacion'?'term':'campo';}
+function rodOkLug(rid,pid){return rodAmb(rid)===lugAmb(pid);}
+function ambErrRod(rid,pid,nm){if(rodOkLug(rid,pid))return '';return lugAmb(pid)==='term'?(nm?nm+': ':'')+pName(pid)+' es un corral de terminación: elegí un rodeo de una unidad de negocio de ámbito “Corral de terminación”.':(nm?nm+': ':'')+'el rodeo '+rodName(rid)+' es de una unidad de terminación: solo puede estar en corrales de terminación.';}
+function ambErrG(g){for(var i=0;i<(g.movs||[]).length;i++){var e=ambErrRod(g.movs[i].rodeoId||'',g.loteId,'');if(e)return e;}return '';}
 function negLbl(n){if(!n)return 'Sin unidad de negocio';var t=TENENCIAS[n.tenencia];return n.nombre+(t?' '+t:'')+(n.tenencia==='capitalizada'&&n.socio?' · '+n.socio:'');}
 function negName(id){return negLbl(S.negocios[id]);}
 /* rodeos activos de la empresa (el parámetro de campo quedó por compatibilidad: los rodeos no dependen del campo) */
-function rodeosCampo(cid){var o=[],rs=vals(S.rodeos);for(var i=0;i<rs.length;i++)if(rs[i].activo!==false)o.push(rs[i]);return byName(o);}
+function rodeosCampo(cid){var o=[],rs=vals(S.rodeos);for(var i=0;i<rs.length;i++)if(rs[i].activo!==false&&(!CUR_AMB||rodAmb(rs[i].id)===CUR_AMB))o.push(rs[i]);return byName(o);}
 function rodReq(cid){return rodeosCampo().length>0;}
 function rodOptions(cid,sel2,vacio,enLote,lblLote){var rs=byRodLbl(rodeosCampo(cid)),h='<option value="">'+(vacio||(rs.length?'Elegí':'Sin rodeo'))+'</option>',hay=false,a='',b='';
   for(var i=0;i<rs.length;i++){if(rs[i].id===sel2)hay=true;var o='<option value="'+rs[i].id+'"'+(rs[i].id===sel2?' selected':'')+'>'+esc(rodLbl(rs[i].id))+(enLote&&enLote[rs[i].id]?' ('+f(enLote[rs[i].id])+' cab)':'')+'</option>';
@@ -1310,6 +1373,7 @@ function rcKeys(st){var ks=[];for(var k in st)ks.push(k);ks.sort(function(a,b){v
 function rcOptions(st,sel2){var ks=rcKeys(st),h='<option value="">Elegí</option>';
   for(var i=0;i<ks.length;i++){if(st[ks[i]].cab<=0)continue;h+='<option value="'+ks[i]+'"'+(ks[i]===sel2?' selected':'')+'>'+esc(rcName(ks[i]))+' ('+f(st[ks[i]].cab)+' cab)</option>';}return h;}
 function guardarRodeoG(){if(!CAN||!S.pastoreos[SEL])return;if(!FORM.rod)return ferr('Elegí el rodeo.');var g=clone(S.pastoreos[SEL]);
+  var ae2=ambErrRod(FORM.rod,g.loteId,'');if(ae2)return ferr(ae2);
   for(var i=0;i<(g.movs||[]).length;i++)g.movs[i].rodeoId=FORM.rod;if(!savePast(SEL,g))return ferr(LS_ERR);ACT=null;FORM=null;render();}
 
 /* hacienda actual agrupada: campo > rodeo > categoría (pastoreos abiertos a la fecha) */
@@ -1376,55 +1440,66 @@ function borrarRod(){if(!CAN_ADM||!RODF||!RODF.id)return;if(usos().rod[RODF.id])
 
 /* ---- unidades de negocio (BUILD 73): nombre y estado vienen de Maestros; acá solo tenencia y socio ---- */
 function viewNegocios(){var xs=byName(vals(S.negocios)),rc={},rs=vals(S.rodeos),i;for(i=0;i<rs.length;i++)rc[rs[i].negocioId]=(rc[rs[i].negocioId]||0)+1;
-  var ed=CAN,h='<div class="card"><div class="chd"><span class="ct">Unidades de negocio <span style="font-weight:400">· '+f(xs.length)+'</span></span></div>';
-  if(NEGF&&S.negocios[NEGF.id]){var N=NEGF;h+='<div class="form"><label>Unidad de negocio<input class="ed" disabled value="'+esc(S.negocios[N.id].nombre)+'"></label>'+
+  var ed=CAN,h='<div class="card"><div class="chd"><span class="ct">Unidades de negocio <span style="font-weight:400">· '+f(xs.length)+'</span></span>'+(!NEG_PA&&ed&&!NEGF?'<div class="tools"><button class="btn pri" onclick="NEGF={id:null,nombre:\'\',tenencia:\'\',socio:\'\',ambito:\'\',activo:true,err:\'\'};render();var e=document.getElementById(\'neg_nom\');if(e)e.focus()">+ Nueva unidad</button></div>':'')+'</div>';
+  if(NEGF&&(!NEG_PA||S.negocios[NEGF.id])){var N=NEGF;h+='<div class="form"><label>Unidad de negocio'+(NEG_PA?'<input class="ed" disabled value="'+esc(S.negocios[N.id].nombre)+'">':'<input class="ed" id="neg_nom" maxlength="60" value="'+esc(N.nombre||'')+'" oninput="NEGF.nombre=this.value">')+'</label>'+
     '<label>Tenencia<select class="ed" onchange="NEGF.tenencia=this.value;if(this.value!==\'capitalizada\')NEGF.socio=\'\';render();var e=document.getElementById(\'neg_soc\');if(e)e.focus()"><option value="">Elegí</option><option value="propia"'+(N.tenencia==='propia'?' selected':'')+'>Propia</option><option value="capitalizada"'+(N.tenencia==='capitalizada'?' selected':'')+'>Capitalizada</option></select></label>'+
     '<label>Socio'+(N.tenencia==='capitalizada'?'<input class="ed" id="neg_soc" maxlength="60" placeholder="Obligatorio" value="'+esc(N.socio||'')+'" oninput="NEGF.socio=this.value">':'<input class="ed" disabled placeholder="Solo si es capitalizada">')+'</label>'+
+    '<label>Ámbito<select class="ed" onchange="NEGF.ambito=this.value"><option value="">Elegí</option><option value="campo"'+(N.ambito==='campo'?' selected':'')+'>'+AMBITOS.campo+'</option><option value="term"'+(N.ambito==='term'?' selected':'')+'>'+AMBITOS.term+'</option></select></label>'+
+    (!NEG_PA&&N.id?'<label>Estado<select class="ed" onchange="NEGF.activo=this.value===\'1\'"><option value="1"'+(N.activo?' selected':'')+'>Activa</option><option value="0"'+(N.activo?'':' selected')+'>De baja</option></select></label>':'')+
     '<div class="form-actions"><button class="btn pri" onclick="guardarNeg()">Guardar</button><button class="btn" onclick="NEGF=null;render()">Cancelar</button>'+(N.err?'<span class="msg err">'+esc(N.err)+'</span>':'')+'</div></div>';}
-  if(!xs.length)h+='<div class="empty">Esta empresa no tiene unidades de negocio ganaderas. Se dan de alta en <a href="maestros.html">Maestros</a> → Cultivos/UN, con “¿Es cultivo?” en No y el tilde “Unidad ganadera”.</div>';
-  else{h+='<div class="tw"><table><thead><tr><th>Unidad de negocio</th><th>Tenencia</th><th>Socio</th><th class="r">Rodeos</th><th>Estado</th></tr></thead><tbody>';
-    for(i=0;i<xs.length;i++){var x=xs[i];h+='<tr class="'+(ed?'click ':'')+(x.activo!==false?'':'off ')+(NEGF&&NEGF.id===x.id?'sel':'')+'"'+(ed?' onclick="NEGF={id:\''+x.id+'\',tenencia:S.negocios[\''+x.id+'\'].tenencia||\'\',socio:S.negocios[\''+x.id+'\'].socio||\'\',err:\'\'};render()"':'')+'><td class="tdname">'+esc(x.nombre)+'</td><td>'+(x.tenencia?esc(TENENCIAS[x.tenencia]):'<span class="bdg by">Pendiente</span>')+'</td><td>'+esc(x.tenencia==='capitalizada'?(x.socio||''):'')+'</td><td class="r">'+f(rc[x.id]||0)+'</td><td>'+(x.activo!==false?'<span class="bdg bg">Activa</span>':'<span class="bdg bn">De baja</span>')+'</td></tr>';}
+  if(!xs.length&&!NEG_PA)h+='<div class="empty">Todavía no hay unidades de negocio. Creá una con “+ Nueva unidad”.</div>';
+  else if(!xs.length)h+='<div class="empty">Esta empresa no tiene unidades de negocio ganaderas. Se dan de alta en <a href="maestros.html">Maestros</a> → Cultivos/UN, con “¿Es cultivo?” en No y el tilde “Unidad ganadera”.</div>';
+  else{h+='<div class="tw"><table><thead><tr><th>Unidad de negocio</th><th>Tenencia</th><th>Socio</th><th>Ámbito</th><th class="r">Rodeos</th><th>Estado</th></tr></thead><tbody>';
+    for(i=0;i<xs.length;i++){var x=xs[i];h+='<tr class="'+(ed?'click ':'')+(x.activo!==false?'':'off ')+(NEGF&&NEGF.id===x.id?'sel':'')+'"'+(ed?' onclick="NEGF={id:\''+x.id+'\',nombre:S.negocios[\''+x.id+'\'].nombre,activo:S.negocios[\''+x.id+'\'].activo!==false,tenencia:S.negocios[\''+x.id+'\'].tenencia||\'\',ambito:S.negocios[\''+x.id+'\'].ambito||\'\',socio:S.negocios[\''+x.id+'\'].socio||\'\',err:\'\'};render()"':'')+'><td class="tdname">'+esc(x.nombre)+'</td><td>'+(x.tenencia?esc(TENENCIAS[x.tenencia]):'<span class="bdg by">Pendiente</span>')+'</td><td>'+esc(x.tenencia==='capitalizada'?(x.socio||''):'')+'</td><td>'+(x.ambito?esc(x.ambito==='term'?'Corral de terminación':'Campo'):'<span class="bdg by">Pendiente</span>')+'</td><td class="r">'+f(rc[x.id]||0)+'</td><td>'+(x.activo!==false?'<span class="bdg bg">Activa</span>':'<span class="bdg bn">De baja</span>')+'</td></tr>';}
     h+='</tbody></table></div>';}
-  return h+'<div class="pnote">Las unidades de negocio salen de Maestros → Cultivos/UN (las tildadas como “Unidad ganadera”): el alta, el nombre y la baja se hacen ahí. Acá se completan la tenencia y, si es capitalizada, el socio.</div></div>';}
+  return h+'<div class="pnote">'+(NEG_PA?'Las unidades de negocio salen de Maestros → Cultivos/UN (las tildadas como “Unidad ganadera”): el alta, el nombre y la baja se hacen ahí. Acá se completan la tenencia, el socio (si es capitalizada) y el ámbito.':'Catálogo propio de esta herramienta: el sistema todavía no trae unidades de negocio (Maestros → Cultivos/UN). Cuando las traiga, esta lista pasa a leerse de ahí y acá solo se completan la tenencia, el socio y el ámbito (anotado en la ficha de integración).')+' Ámbito: “Campo” para lotes y corrales de inicio y recría; “Corral de terminación” para los corrales de terminación. Cada lugar acepta solo rodeos de su ámbito (los rodeos sin unidad cuentan como Campo).'+'</div></div>';}
 function negErr(t){NEGF.err=t;render();}
-function guardarNeg(){if(!CAN||!NEGF||!S.negocios[NEGF.id])return;var N=NEGF;
+function guardarNeg(){if(!CAN||!NEGF)return;if(NEG_PA&&!S.negocios[NEGF.id])return;var N=NEGF;
   var ten=N.tenencia||'',soc=ten==='capitalizada'?(N.socio||'').replace(/^\s+|\s+$/g,'').replace(/\s+/g,' '):'';
+  var nom=NEG_PA?'':(N.nombre||'').replace(/^\s+|\s+$/g,'').replace(/\s+/g,' ');
+  if(!NEG_PA&&!nom)return negErr('Escribí el nombre.');
   if(!TENENCIAS[ten])return negErr('Elegí la tenencia.');if(ten==='capitalizada'&&!soc)return negErr('Escribí el socio: es obligatorio en una unidad capitalizada.');
-  var r={id:N.id,empresaId:EMP,tenencia:ten};if(soc)r.socio=soc;if(!saveNeg(r))return negErr(LS_ERR);NEGF=null;render();}
+  if(!AMBITOS[N.ambito])return negErr('Elegí el ámbito: Campo o Corral de terminación.');
+  if(NEG_PA){var r={id:N.id,empresaId:EMP,tenencia:ten,ambito:N.ambito};if(soc)r.socio=soc;if(!saveNeg(r))return negErr(LS_ERR);NEGF=null;render();return;}
+  /* catálogo local (sin UN en pa-core): nombre + tenencia + socio únicos */
+  var cand={nombre:nom,tenencia:ten,socio:soc},xs=vals(S.negocios);
+  for(var i=0;i<xs.length;i++)if(xs[i].id!==N.id&&negLbl(xs[i]).toLowerCase()===negLbl(cand).toLowerCase())return negErr('Ya existe “'+negLbl(cand)+'”.');
+  var old=N.id?lsGet('gan_negocios',[]).filter(function(x){return x.id===N.id;})[0]:null,r2=old?clone(old):{id:uid('neg'),creado:new Date().toISOString()};
+  r2.empresaId=EMP;r2.nombre=nom;r2.tenencia=ten;r2.ambito=N.ambito;if(soc)r2.socio=soc;else delete r2.socio;r2.activo=N.id?!!N.activo:true;r2.actualizado=new Date().toISOString();
+  if(!saveNeg(r2))return negErr(LS_ERR);NEGF=null;render();}
 
 /* ---- retirar / pase: una fila por rodeo · categoría que hay en el lote ---- */
 function filasSalida(g,fecha,prev){var st=stockRC(g.movs,fecha||hoy()).st,ks=rcKeys(st),o={};
   for(var i=0;i<ks.length;i++){var k=ks[i];if(st[k].cab<=0)continue;var p=prev&&prev[k];o[k]=p?p:{cab:'',kg:kgProm(st,k)?String(Math.round(kgProm(st,k))):''};}return o;}
-function abrirSalida(k){var g=S.pastoreos[SEL];setAct('retirar',{fecha:hoy(),tipo:k==='pase'?'pase_otro':'tras_s',destino:'',obs:'',rows:filasSalida(g,hoy(),null),confAd:false});}
+function abrirSalida(k){var g=S.pastoreos[SEL];setAct('retirar',{fecha:hoy(),tipo:k==='pase'?'pase_s':'',destino:'',obs:'',rows:filasSalida(g,hoy(),null),confAd:false});}
 function salFecha(v){FORM.fecha=v;FORM.rows=filasSalida(S.pastoreos[SEL],v,FORM.rows);render();}
-function formSalida(g){var st=stockRC(g.movs,FORM.fecha||hoy()).st,ks=[],k,esPO=FORM.tipo==='pase_otro',esP=esPO||FORM.tipo==='pase_s',ret=!esPO;
-  /* Los dos pases cargan la entrada en el lote destino. “Pase salida” (pase_s): sale una parte. “Pase a otro lote” (pase_otro, se guarda como pase_s): sale el total. */
+function formSalida(g){var st=stockRC(g.movs,FORM.fecha||hoy()).st,ks=[],k,esPO=false,aT=FORM.tipo==='tras_ct',esP=esPO||FORM.tipo==='pase_s'||aT,ret=!esPO,modoD=aT?'term':lugAmb(g.loteId);
+  /* Pase salida (pase_s): sale una parte o el total de la hacienda y carga la entrada en el lote destino. “Pase a otro lote” se eliminó en el BUILD 80 (era el mismo movimiento con el total). */
   if(esPO)for(k in FORM.rows)FORM.rows[k].cab=st[k]&&st[k].cab>0?String(st[k].cab):'';
   for(k in FORM.rows)ks.push(k);ks=rcKeys((function(){var o={};for(var i=0;i<ks.length;i++)o[ks[i]]=1;return o;})());
   var h='<div class="form"><label class="wide" style="text-transform:none;font-size:12px;color:var(--text);font-weight:600">Salidas hacienda</label>'+recPastHtml(g)+
     '<label>Fecha<input class="ed" type="date" value="'+esc(FORM.fecha)+'" onchange="salFecha(this.value)"></label>'+
-    '<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_S.concat(['pase_s']),FORM.tipo)+'<option value="pase_otro"'+(esPO?' selected':'')+'>Pase a otro lote</option>')+'</label>'+
-    (esP?'<label>Lote destino (todas las filas)<select class="ed" onchange="salDestTodas(this.value)">'+potOptions(FORM.destino||'',g.loteId)+'</select></label>':'')+defMov(FORM.tipo);
+    '<label>Movimiento'+sel('tipo',tipoOpts(TIPOS_S.concat(['pase_s']),FORM.tipo,true)+(lugAmb(g.loteId)==='campo'?'<option value="tras_ct"'+(aT?' selected':'')+'>Traslado salida a Corral terminación</option>':''))+'</label>'+
+    (esP?'<label>'+(aT?'Corral de terminación':'Lote destino')+' (todas las filas)<select class="ed" onchange="salDestTodas(this.value)">'+potOptions(FORM.destino||'',g.loteId,false,modoD)+'</select></label>':'')+defMov(FORM.tipo);
   if(!ks.length)return h+'<div class="msg" style="grid-column:1/-1">El lote no tiene hacienda a esa fecha. Si el pastoreo terminó, cerralo con “Cerrar sin hacienda”: se registra el fin del pastoreo en la fecha elegida.</div>'+
     '<div class="form-actions"><button class="btn pri" onclick="cerrarSinHac()">Cerrar sin hacienda</button><button class="btn" onclick="cerrarAct()">Cancelar</button>'+formMsg()+'</div></div>';
-  if(!esP)h+='<div style="grid-column:1/-1"><button class="btn" onclick="salTodas()">Sale toda la hacienda</button></div>';
-  h+='<div class="tw" style="grid-column:1/-1"><table><thead><tr><th>Rodeo</th><th>Categoría</th><th class="r">En el lote</th><th class="r">kg/cab entrada</th>'+(esP?'<th>Lote destino</th><th>Rodeo destino</th><th>Recurso destino</th>':'')+'<th class="r">Cabezas que salen</th><th class="r">kg/cab '+(esP?'pesada':'salida')+'</th>'+(DS_S[FORM.tipo]?'<th class="r">kg/cab destino</th><th class="r">% desbaste</th>':'')+'</tr></thead><tbody>';
+  if(!FORM.tipo)return h+'<div class="msg" style="grid-column:1/-1">Elegí el movimiento para cargar las cabezas que salen.</div><div class="form-actions"><button class="btn" onclick="cerrarAct()">Cancelar</button>'+formMsg()+'</div></div>';
+  h+='<div class="tw" style="grid-column:1/-1"><table><thead><tr><th>Rodeo</th><th>Categoría</th><th class="r">En el lote</th><th class="r">kg/cab entrada</th>'+(esP?'<th>'+(aT?'Corral destino':'Lote destino')+'</th><th>Rodeo destino</th><th>Recurso destino</th>':'')+'<th class="r">Cabezas que salen</th><th class="r">kg/cab '+(esP?'pesada':'salida')+'</th>'+(DS_S[FORM.tipo]?'<th class="r">kg/cab destino</th><th class="r">% desbaste</th>':'')+'</tr></thead><tbody>';
   for(var i=0;i<ks.length;i++){k=ks[i];var r=FORM.rows[k],q=st[k]||{cab:0},kq='FORM.rows[\''+k+'\']';
     h+='<tr><td>'+esc(rodName(rcRod(k)))+'</td><td class="tdname">'+esc(cName(rcCat(k)))+'</td><td class="r">'+f(q.cab)+'</td><td class="r">'+f(kgProm(st,k))+'</td>';
-    if(esP)h+='<td><select class="ed" aria-label="Lote destino" onchange="'+kq+'.lote=this.value;'+kq+'.rodD=null;'+kq+'.recD=null;render()">'+potOptions(r.lote||'',g.loteId)+'</select>'+
+    if(esP)h+='<td><select class="ed" aria-label="Lote destino" onchange="'+kq+'.lote=this.value;'+kq+'.rodD=null;'+kq+'.recD=null;render()">'+potOptions(r.lote||'',g.loteId,false,modoD)+'</select>'+
       (r.lote?'<div class="msg" style="font-size:11px">'+(openOf(r.lote)?'En curso #'+openOf(r.lote).num:'Pastoreo nuevo')+'</div>':'')+'</td>'+
-      '<td><select class="ed" aria-label="Rodeo destino" onchange="'+kq+'.rodD=this.value"'+(r.lote?'':' disabled')+'>'+(r.lote?rodDestOptions(rcRod(k),r.rodD!=null?r.rodD:rcRod(k),rodsEnLote(openOf(r.lote))):'<option>Elegí el lote</option>')+'</select></td>'+
+      '<td><select class="ed" aria-label="Rodeo destino" onchange="'+kq+'.rodD=this.value"'+(r.lote?'':' disabled')+'>'+(r.lote?rodDestOptions(rcRod(k),r.rodD!=null?r.rodD:(aT?'':rcRod(k)),rodsEnLote(openOf(r.lote)),r.lote,aT):'<option>Elegí el lote</option>')+'</select></td>'+
       '<td>'+recDestCelda(r,kq)+'</td>';
     h+='<td class="r"><input class="ed" inputmode="numeric" aria-label="Cabezas que salen" style="width:90px;text-align:right" value="'+esc(r.cab)+'"'+(esPO?' readonly title="Pase a otro lote: sale toda la hacienda"':' oninput="'+kq+'.cab=this.value"')+'></td>'+
       '<td class="r"><input class="ed" inputmode="decimal" aria-label="kg por cabeza" style="width:90px;text-align:right" value="'+esc(r.kg)+'" oninput="'+kq+'.kg=this.value;dsFila(\''+k+'\','+i+')"></td>'+
       (DS_S[FORM.tipo]?'<td class="r"><input class="ed" inputmode="decimal" aria-label="kg por cabeza en destino" style="width:90px;text-align:right" value="'+esc(r.kgD||'')+'" oninput="'+kq+'.kgD=this.value;dsFila(\''+k+'\','+i+')"></td><td class="r" id="ds_'+i+'">'+dsTxt(FORM.tipo,r.kg,r.kgD)+'</td>':'')+'</tr>';}
   if(!ks.length)h+='<tr><td colspan="'+(esP?9:DS_S[FORM.tipo]?8:6)+'"><div class="empty">No hay hacienda en el lote a esa fecha.</div></td></tr>';
-  h+='</tbody></table><div class="msg" style="margin-top:4px">'+(FORM.tipo==='pase_s'?'Pase salida: sale una parte de la hacienda; en el lote tiene que quedar hacienda. La entrada se carga sola en cada lote destino con el rodeo elegido. ':esPO?'Pase a otro lote: sale toda la hacienda (las cabezas no se pueden cambiar) y el pastoreo se cierra. Cada fila puede ir a un lote y rodeo distinto; la entrada se carga sola en cada destino. ':'')+'Cargá las cabezas solo en las categorías que salen. El kg/cab viene con la pesada de entrada: cambialo si pesaste'+(FORM.tipo==='mort'?' (en mortandad se puede dejar vacío)':'')+'. Si sale toda la hacienda, el pastoreo se cierra.</div></div>'+
+  h+='</tbody></table><div class="msg" style="margin-top:4px">'+(FORM.tipo==='pase_s'?'Pase salida: puede salir una parte o el total de la hacienda. Cada fila puede ir a un lote y rodeo distinto; la entrada se carga sola en cada destino. ':aT?'Traslado a corral de terminación: cada fila va a un corral de terminación y a un rodeo de una unidad de terminación; la entrada se carga sola en el corral con la misma pesada. ':'')+'Cargá las cabezas solo en las categorías que salen. El kg/cab viene con la pesada de entrada: cambialo si pesaste'+(FORM.tipo==='mort'?' (en mortandad se puede dejar vacío)':'')+'. Si sale toda la hacienda, el pastoreo se cierra.</div></div>'+
     '<label class="wide">Observaciones'+inp('obs')+'</label>';
   if(FORM.adWarn)h+='<div class="msg err" style="grid-column:1/-1">'+esc(FORM.adWarn)+' <button class="btn warn" onclick="FORM.confAd=true;guardarSalida()">Guardar igual</button></div>';
   if(FORM.dsWarn)h+='<div class="msg err" style="grid-column:1/-1">'+esc(FORM.dsWarn)+' <button class="btn warn" onclick="FORM.confDs=true;guardarSalida()">Guardar igual</button></div>';
   return h+'<div class="form-actions"><button class="btn pri" onclick="guardarSalida()">Guardar</button><button class="btn" onclick="cerrarAct()">Cancelar</button>'+formMsg()+'</div></div>';}
-function salTodas(){var st=stockRC(S.pastoreos[SEL].movs,FORM.fecha||hoy()).st;for(var k in FORM.rows)FORM.rows[k].cab=st[k]&&st[k].cab>0?String(st[k].cab):'';render();}
 function cerrarSinHac(){if(!CAN||!S.pastoreos[SEL])return;var g=clone(S.pastoreos[SEL]),ini=iniOf(g),ms=sortMovs(g.movs),u=ms[ms.length-1];
   if(!okFecha(FORM.fecha))return ferr('La fecha tiene que ser válida y no posterior a hoy.');
   if(ini&&FORM.fecha<ini)return ferr('La fecha no puede ser anterior al inicio del pastoreo ('+fFecha(ini)+').');
@@ -1433,7 +1508,8 @@ function cerrarSinHac(){if(!CAN||!S.pastoreos[SEL])return;var g=clone(S.pastoreo
   g.movs.push({id:newId(),fecha:FORM.fecha,tipo:'fin',categoriaId:u?u.categoriaId:'',cab:0,kg:0,obs:'Cierre sin hacienda',cierra:true});
   if(!savePast(SEL,g))return ferr(LS_ERR);ACT=null;FORM=null;render();}
 function salDestTodas(v){FORM.destino=v;for(var k in FORM.rows){FORM.rows[k].lote=v;FORM.rows[k].rodD=null;FORM.rows[k].recD=null;}render();}
-function guardarSalida(){if(!CAN||FORM.busy||!S.pastoreos[SEL])return;var g=clone(S.pastoreos[SEL]),ini=iniOf(g),esPO=FORM.tipo==='pase_otro',tipo=esPO?'pase_s':FORM.tipo,esP=tipo==='pase_s',esPase=esP,i,k;
+function guardarSalida(){if(!CAN||FORM.busy||!S.pastoreos[SEL])return;var g=clone(S.pastoreos[SEL]),ini=iniOf(g),esPO=false,aT=FORM.tipo==='tras_ct',tipo=aT?'pase_s':FORM.tipo,esP=tipo==='pase_s',esPase=esP,i,k;
+  if(!FORM.tipo)return ferr('Elegí el movimiento.');
   if(!okFecha(FORM.fecha))return ferr('La fecha tiene que ser válida y no posterior a hoy.');
   if(ini&&FORM.fecha<ini)return ferr('La fecha no puede ser anterior al inicio del pastoreo ('+fFecha(ini)+').');
   var st=stockRC(g.movs,FORM.fecha).st,items=[];
@@ -1446,15 +1522,17 @@ function guardarSalida(){if(!CAN||FORM.busy||!S.pastoreos[SEL])return;var g=clon
     if(esPase&&!lote)return ferr('Elegí el lote destino de '+nm+'.');
     var kgD=null;if(DS_S[tipo]){kgD=num(r.kgD);if(kgD===null||kgD<=0||kgD>1200)return ferr('Cargá la pesada en destino de '+nm+' (entre 1 y 1.200).');
       var dw=dsAviso(tipo,kg,kgD,nm);if(dw&&!FORM.confDs){FORM.dsWarn=dw;return render();}}
-    var rdX=lote?(r.rodD!=null?r.rodD:rcRod(k)):'';if(rdX&&!mismoNeg(rcRod(k),rdX))return ferr('El rodeo destino de '+nm+' es de otra unidad de negocio: los pases son dentro de la misma unidad (usá Traslado salida).');
+    var rdX=lote?(r.rodD!=null?r.rodD:(aT?'':rcRod(k))):'';
+    if(aT){if(lugAmb(lote)!=='term')return ferr('El destino de '+nm+' tiene que ser un corral de terminación.');if(!rdX)return ferr('Elegí el rodeo destino de '+nm+' (de una unidad de terminación).');}
+    else if(rdX&&!mismoNeg(rcRod(k),rdX))return ferr('El rodeo destino de '+nm+' es de otra unidad de negocio: los pases son dentro de la misma unidad (usá Traslado salida, o Traslado salida a Corral terminación).');
+    if(lote){var ae=ambErrRod(rdX,lote,nm);if(ae)return ferr(ae);}
     var rcX='';if(lote&&!openOf(lote)&&!esCor(lote)){rcX=r.recD||recDe(lote,campDest(FORM.fecha,g.campaniaId))||'';if(!rcX)return ferr('Elegí el recurso forrajero de '+pName(lote)+'.');}
     items.push({cat:rcCat(k),rod:rcRod(k),rodD:rdX,lote:lote,cab:cab,kg:kg,kgD:kgD,recD:rcX});}
   if(!items.length)return ferr('Cargá las cabezas de al menos una categoría.');
   var nuevos=[];
-  for(i=0;i<items.length;i++){var it=items[i],m=conRod({id:newId(),fecha:FORM.fecha,tipo:tipo,categoriaId:it.cat,cab:it.cab,kg:it.kg,obs:(it.lote?'Pase a '+pName(it.lote)+(it.rodD?' ('+rodName(it.rodD)+')':'')+(FORM.obs?' · ':''):'')+(FORM.obs||'')},it.rod);
-    if(it.lote){m.destinoLoteId=it.lote;if(it.rodD)m.destinoRodeoId=it.rodD;}if(it.kgD!=null)m.kgDestino=it.kgD;nuevos.push(m);}
+  for(i=0;i<items.length;i++){var it=items[i],m=conRod({id:newId(),fecha:FORM.fecha,tipo:tipo,categoriaId:it.cat,cab:it.cab,kg:it.kg,obs:(it.lote?(aT?'Traslado a ':'Pase a ')+pName(it.lote)+(it.rodD?' ('+rodName(it.rodD)+')':'')+(FORM.obs?' · ':''):'')+(FORM.obs||'')},it.rod);
+    if(it.lote){m.destinoLoteId=it.lote;if(it.rodD)m.destinoRodeoId=it.rodD;if(aT)m.aTerm=true;}if(it.kgD!=null)m.kgDestino=it.kgD;nuevos.push(m);}
   var movs=g.movs.concat(nuevos),chk=stockOf(movs,null),chkR=stockRC(movs,null);
-  if(esP&&!esPO&&totSt(stockOf(movs,FORM.fecha).st).cab<=0)return ferr('Pase salida es para una parte de la hacienda: si sale toda, usá “Pase a otro lote”.');
   if(chk.neg)return ferr('Con esa salida quedarían '+f(chk.neg.cab)+' cabezas de '+cName(chk.neg.cat)+' el '+fFecha(chk.neg.fecha)+'. Revisá las cabezas o la fecha.');
   if(chkR.neg)return ferr('Con esa salida quedarían '+f(chkR.neg.cab)+' cabezas de '+rcName(chkR.neg.cat)+' el '+fFecha(chkR.neg.fecha)+'. Revisá las cabezas o la fecha.');
   if(totSt(stockOf(movs,FORM.fecha).st).cab===0){var post=null;for(i=0;i<g.movs.length;i++)if(g.movs[i].fecha>FORM.fecha&&(!post||g.movs[i].fecha<post))post=g.movs[i].fecha;
@@ -1466,7 +1544,7 @@ function guardarSalida(){if(!CAN||FORM.busy||!S.pastoreos[SEL])return;var g=clon
   var dests=[],recL={};if(esPase){var porL={},ord=[];for(i=0;i<items.length;i++){var L=items[i].lote;if(!porL[L]){porL[L]=[];ord.push(L);}
       if(items[i].recD){if(recL[L]&&recL[L]!==items[i].recD)return ferr('Las filas que van a '+pName(L)+' tienen distinto recurso destino: tiene que ser uno solo.');recL[L]=items[i].recD;}
       porL[L].push({cat:items[i].cat,rod:items[i].rodD,cab:items[i].cab,kg:items[i].kg});}
-    for(i=0;i<ord.length;i++){var d=prepDestino(ord[i],FORM.fecha,porL[ord[i]],gName(g),campDest(FORM.fecha,g.campaniaId),recL[ord[i]]);if(typeof d==='string')return ferr(pName(ord[i])+': '+d);dests.push(d);}}
+    for(i=0;i<ord.length;i++){var d=prepDestino(ord[i],FORM.fecha,porL[ord[i]],gName(g),campDest(FORM.fecha,g.campaniaId),recL[ord[i]],aT);if(typeof d==='string')return ferr(pName(ord[i])+': '+d);dests.push(d);}}
   var gid=SEL;if(!savePast(gid,g))return ferr(LS_ERR);
   for(i=0;i<dests.length;i++){if(!savePast(dests[i].id,dests[i].doc))return ferr(LS_ERR+' La salida se guardó: cargá la entrada en '+pName(dests[i].doc.loteId)+' a mano.');
     if(!dests[i].id)setRecLote(dests[i].doc.loteId,dests[i].doc.campaniaId,dests[i].doc.tipoActividadId);} /* pastoreo nuevo en el destino: su recurso pasa a ser el actual del lote */
@@ -1530,13 +1608,13 @@ function guardarEditCambio(g,m,cab,kg){var p=parDe(g,m);
 
 /* lista “Rodeo destino” del pase: mantener el actual · rodeos pastoreando en el destino · otros rodeos */
 function mismoNeg(a,b){var A=S.rodeos[a],B=S.rodeos[b];if(!A||!B)return true;return (A.negocioId||'')===(B.negocioId||'');} /* pases: solo dentro de la misma unidad de negocio */
-function rodDestOptions(act,sel2,enDest){var h='',i,rs=byRodLbl(rodeosCampo().filter(function(r){return mismoNeg(act,r.id);})),pg='',og='',hay=false;
+function rodDestOptions(act,sel2,enDest,dest,aT){var h='',i,okR=function(id){return (aT||mismoNeg(act,id))&&(!dest||rodOkLug(id,dest));},ca0=CUR_AMB;CUR_AMB=null;var rs=byRodLbl(rodeosCampo().filter(function(r){return okR(r.id);}));CUR_AMB=ca0;var pg='',og='',hay=false;
   function op(v,t){return '<option value="'+v+'"'+(v===sel2?' selected':'')+'>'+t+'</option>';}
-  h+=op(act,'Mantener: '+esc(rodLbl(act))+(act&&enDest&&enDest[act]?' (pastoreando ahí, '+f(enDest[act])+' cab)':''));
-  for(var k in enDest){if(!k||k===act||!mismoNeg(act,k))continue;hay=true;pg+=op(k,esc(rodLbl(k))+' ('+f(enDest[k])+' cab)');}
+  if(aT)h+=op('','Elegí');else h+=op(act,'Mantener: '+esc(rodLbl(act))+(act&&enDest&&enDest[act]?' (pastoreando ahí, '+f(enDest[act])+' cab)':''));
+  for(var k in enDest){if(!k||(k===act&&!aT)||!okR(k))continue;hay=true;pg+=op(k,esc(rodLbl(k))+' ('+f(enDest[k])+' cab)');}
   if(act&&enDest&&enDest[act])hay=true;
   h+='<optgroup label="Pastoreando en el lote destino">'+(pg||'<option disabled>'+(hay?'Solo el rodeo actual':'Sin rodeos pastoreando')+'</option>')+'</optgroup>';
-  for(i=0;i<rs.length;i++){var id=rs[i].id;if(id===act||(enDest&&enDest[id]))continue;og+=op(id,esc(rodLbl(id)));}
+  for(i=0;i<rs.length;i++){var id=rs[i].id;if((id===act&&!aT)||(enDest&&enDest[id]))continue;og+=op(id,esc(rodLbl(id)));}
   if(og)h+='<optgroup label="Otros rodeos">'+og+'</optgroup>';
   if(sel2&&sel2!==act&&!(enDest&&enDest[sel2])&&og.indexOf('value="'+sel2+'"')<0)h+=op(sel2,esc(rodName(sel2)));
   return h;}
@@ -1563,8 +1641,8 @@ var DEF_MOV={
   tras_e:'Traslado entrada: movimiento entrada por traslado desde otro campo/unidad de negocio de la propia sociedad cuyo registro de pastoreo se lleve aparte o desde otra unidad de negocio del propio campo o grupo de campos cuyo Registro de pastoreo se lleve en conjunto.',
   compra:'Compras: movimiento entrada por compras.',
   nac:'Nacimiento: movimiento entrada por nacimiento.',
-  pase_s:'Pase salida: movimiento salida dentro de la misma unidad de negocio de una parte de la hacienda por cambio de lote en el propio campo o grupo de campos cuyo Registro de pastoreo se lleve en conjunto.',
-  pase_otro:'Pase a otro lote: movimiento salida dentro de la misma unidad de negocio del total de la hacienda por cambio de lote en el propio campo o grupo de campos cuyo Registro de pastoreo se lleve en conjunto.',
+  tras_ct:'Traslado salida a Corral terminación: movimiento salida de una parte o del total de la hacienda del lote o corral de inicio/recría hacia un corral de terminación, pasando a un rodeo de una unidad de negocio de terminación. La entrada en el corral se carga sola con la misma pesada.',
+  pase_s:'Pase salida: movimiento salida dentro de la misma unidad de negocio de una parte o del total de la hacienda que se encuentra en el lote, por cambio de lote en el propio campo o grupo de campos cuyo Registro de pastoreo se lleve en conjunto.',
   tras_s:'Traslado salida: movimiento salida por traslado hacia otro campo/unidad de negocio de la propia sociedad cuyo Registro de pastoreo se lleve aparte.',
   venta:'Venta: movimiento salida por venta.',
   cesion:'Cesión: movimiento salida que no es pase, ni traslado salida, ni venta (ej. consumo interno).',
@@ -1733,7 +1811,7 @@ function irPend(){var e=document.getElementById('pend_card');if(e){try{e.scrollI
    - Suplemento: kg MS de las entregas de esos mismos pastoreos, por mes de la entrega.
    - kg MS/ha: dividido por la superficie ganadera del recurso en la campaña (lotes con ese recurso GAN en el Plan de Uso).
    - Colores: un color fijo por recurso desde COLOR_REC; terracota reservado para el suplemento. */
-var CF={camp:'',campo:'',rec:'',uni:'ms'},CHC=[],MES_CAMP=['07','08','09','10','11','12','01','02','03','04','05','06'];
+var CF={camp:'',campo:'',rec:'',uni:'ms',uniA:'ms'},CHC=[],MES_CAMP=['07','08','09','10','11','12','01','02','03','04','05','06'];
 var PAL_REC=['#4A6533','#8BA05E','#6E8B8F','#D9B26F','#9C7A4E','#B9C99A','#55707A','#C9B79C','#7F9C6B','#A3A58A','#5E6E3A','#B4A27A','#8FA9AD','#D6C9A8','#6B5B3E'];
 function campDeMes(ym2){var y=+ym2.substr(0,4),m=+ym2.substr(5,2),a=m>=7?y:y-1;function dd(n){n=n%100;return (n<10?'0':'')+n;}return dd(a)+'-'+dd(a+1);}
 function mesesCamp(c){var a=2000+(+c.substr(0,2)),o=[];for(var i=0;i<12;i++){var mm=MES_CAMP[i];o.push((i<6?a:a+1)+'-'+mm);}return o;}
@@ -1797,26 +1875,96 @@ function resGs(gs,nCor){var i,j;
     T.c1=R.tc/cp2/T.dur;T.c2=R.ms/cp2/T.dur;T.c3=T.c1*T.dur;T.c4=T.c2*T.dur;T.c5=R.ms/((R.cE*T.pE+R.cS*T.pSd)/2)/T.dur;
     if(!R.tc){T.convTC=T.convMS=T.c1=T.c2=T.c3=T.c4=T.c5=null;} /* sin entregas cargadas: no se muestra 0 */}
   return R;}
+/* ---------- PESADAS TRIMESTRALES (BUILD 91) ----------
+   gan_pesadas: una por empresa · campaña · trimestre, con fecha de referencia fija (JAS 30/9, OND 31/12, EFM 31/3, AMJ 30/6).
+   Filas por lote o corral · rodeo · categoría con la existencia a la fecha de referencia (movimientos hasta esa fecha) y el kg/cab pesado.
+   En corrales se usan para la producción de carne por campaña: stock final + salidas (kg destino) − stock inicial − entradas. */
+var TRIM=[['JAS','Trimestre JAS',0,'-09-30'],['OND','Trimestre OND',0,'-12-31'],['EFM','Trimestre EFM',1,'-03-31'],['AMJ','Trimestre AMJ',1,'-06-30']],PSF={tri:'',v:{},err:'',del:false};
+function triRef(camp,tri){var a=2000+(+camp.substr(0,2));for(var i=0;i<TRIM.length;i++)if(TRIM[i][0]===tri)return (a+TRIM[i][2])+TRIM[i][3];return null;}
+function campAnt(camp){var a=+camp.substr(0,2)-1;return ('0'+a).slice(-2)+'-'+('0'+(a+1)).slice(-2);}
+function pesDe(camp,tri){var xs=vals(S.pesadas);for(var i=0;i<xs.length;i++)if(xs[i].campaniaId===camp&&xs[i].trimestre===tri)return xs[i];return null;}
+function stockLug(pid,D){var t=0,gs=vals(S.pastoreos);for(var i=0;i<gs.length;i++)if(inG(gs[i],pid))t+=totSt(stockOf(gs[i].movs||[],D).st).cab;return t;}
+/* kg del stock de un lugar según la pesada (null si no hay pesada completa para ese lugar) */
+function pesKg(camp,tri,pid){var P=pesDe(camp,tri);if(!P)return null;var kg=0,cab=0,hay=false;
+  for(var i=0;i<(P.filas||[]).length;i++){var x=P.filas[i];if(x.loteId!==pid)continue;hay=true;kg+=x.cab*x.kg;cab+=x.cab;}
+  if(!hay)return null;if(cab<stockLug(pid,P.fechaRef))return null;return kg;}
+/* producción de carne de un corral en la campaña, con pesadas */
+function prodCorral(cid,camp){var cr=campRango(camp),ini=cr[0],fin=cr[1],h=hoy(),dIni=ini.substr(0,4)+'-06-30',ant=campAnt(camp),kI=0,kF=0,F,i,j;
+  if(stockLug(cid,dIni)>0){var p0=pesKg(ant,'AMJ',cid);if(p0==null)return {falta:'AMJ '+campName(ant)};kI=p0;}
+  if(fin<h){F=fin;if(stockLug(cid,F)>0){var p1=pesKg(camp,'AMJ',cid);if(p1==null)return {falta:'AMJ '+campName(camp)};kF=p1;}}
+  else if(stockLug(cid,h)>0){var best=null,due='JAS';for(i=0;i<TRIM.length;i++){var rf=triRef(camp,TRIM[i][0]);if(rf>h)break;due=TRIM[i][0];var pk=pesKg(camp,TRIM[i][0],cid);if(pk!=null)best={ref:rf,kg:pk};}
+    if(!best)return {falta:due+' '+campName(camp)};F=best.ref;kF=best.kg;}
+  else F=h;
+  var kE=0,kS=0,gs=vals(S.pastoreos);
+  for(i=0;i<gs.length;i++){if(!inG(gs[i],cid))continue;for(j=0;j<(gs[i].movs||[]).length;j++){var m=gs[i].movs[j],c=nn(m.cab)||0;if(!c||m.fecha<=dIni||m.fecha>F)continue;
+    if(RC_E[m.tipo])kE+=c*(nn(m.kg)||0);else if(RC_S[m.tipo])kS+=c*(nn(m.kgDestino)||nn(m.kg)||0);}}
+  return {kg:kF+kS-kI-kE,F:F,kI:kI,kF:kF,kE:kE,kS:kS};}
+function pesFilas(D){var gs=vals(S.pastoreos),o=[],i;
+  for(i=0;i<gs.length;i++){var g=gs[i],ini=iniOf(g);if(!ini||ini>D)continue;var st=stockRC(g.movs||[],D).st,ks=rcKeys(st);
+    for(var j=0;j<ks.length;j++){var k=ks[j];if(st[k].cab<=0)continue;var rod=rcRod(k),R=rod&&S.rodeos[rod];
+      o.push({key:g.id+'|'+k,g:g,rod:rod,cat:rcCat(k),cab:st[k].cab,kgE:kgProm(st,k),un:R&&R.negocioId?negName(R.negocioId):'Sin unidad de negocio',rodN:rodName(rod),catN:cName(rcCat(k)),lug:gName(g)});}}
+  o.sort(function(a,b){return a.un.localeCompare(b.un,'es')||a.rodN.localeCompare(b.rodN,'es')||a.catN.localeCompare(b.catN,'es')||a.lug.localeCompare(b.lug,'es',{numeric:true});});return o;}
+function pesTri(t){PSF={tri:t,v:{},err:'',del:false};var P=pesDe(CAMP,t);if(P)for(var i=0;i<(P.filas||[]).length;i++){var x=P.filas[i];PSF.v[x.pastoreoId+'|'+(x.rodeoId||'')+'|'+x.categoriaId]=String(x.kg).replace('.',',');}render();}
+function viewPesadas(){var h=hoy(),i,to='<option value="">Elegí</option>';
+  for(i=0;i<TRIM.length;i++){var rf=triRef(CAMP,TRIM[i][0]);to+='<option value="'+TRIM[i][0]+'"'+(PSF.tri===TRIM[i][0]?' selected':'')+(rf>h?' disabled':'')+'>'+TRIM[i][1]+' · '+fFecha(rf)+(rf>h?' (todavía no llegó)':'')+(pesDe(CAMP,TRIM[i][0])?' · cargada':'')+'</option>';}
+  var out='<div class="card"><div class="chd"><span class="ct">Pesadas trimestrales · campaña '+esc(campName(CAMP))+'</span><div class="tools"><label class="fr">Trimestre <select onchange="pesTri(this.value)">'+to+'</select></label></div></div>';
+  if(!PSF.tri)out+='<div class="empty">Elegí el trimestre. La fecha de referencia es fija: JAS 30/9, OND 31/12, EFM 31/3 y AMJ 30/6 (AMJ es el stock final de la campaña que cierra y el inicial de la siguiente).</div>';
+  else{var D=triRef(CAMP,PSF.tri),fs=pesFilas(D),P=pesDe(CAMP,PSF.tri),ed=CAN;
+    out+='<div class="msg" style="margin-bottom:8px">Existencia a la fecha de referencia ('+fFecha(D)+'): hacienda en lotes y corrales según los movimientos cargados hasta ese día. Cargá el kg/cab pesado en cada fila; las filas sin peso no se guardan.'+(P?' Esta pesada ya está cargada: podés corregirla.':'')+'</div>';
+    out+='<div class="tw"><table><thead><tr><th>Unidad de negocio · Rodeo · Categoría</th><th>Lote o corral</th><th class="r">Cabezas</th><th class="r">kg/cab entrada (referencia)</th><th class="r">kg/cab pesada</th></tr></thead><tbody>';
+    var u0=null,r0=null;
+    for(i=0;i<fs.length;i++){var x=fs[i],vk=x.g.id+'|'+(x.rod||'')+'|'+x.cat;
+      if(x.un!==u0){out+='<tr class="tr-ref"><td colspan="5"><b>'+esc(x.un)+'</b></td></tr>';u0=x.un;r0=null;}
+      if(x.rodN!==r0){out+='<tr><td colspan="5" style="padding-left:18px;font-weight:600">'+esc(x.rodN)+'</td></tr>';r0=x.rodN;}
+      out+='<tr><td style="padding-left:36px" class="tdname">'+esc(x.catN)+'</td><td>'+esc(x.lug)+(gCor(x.g)?' <span class="bdg bn">Corral</span>':'')+'</td><td class="r">'+f(x.cab)+'</td><td class="r">'+f(x.kgE)+'</td>'+
+        '<td class="r"><input class="ed" inputmode="decimal" aria-label="kg por cabeza pesada" style="width:100px;text-align:right" value="'+esc(PSF.v[vk]||'')+'"'+(ed?' oninput="PSF.v[\''+vk+'\']=this.value"':' disabled')+'></td></tr>';}
+    if(!fs.length)out+='<tr><td colspan="5"><div class="empty">No había hacienda en lotes ni corrales al '+fFecha(D)+'.</div></td></tr>';
+    out+='</tbody></table></div>';
+    if(ed&&fs.length)out+='<div class="form-actions" style="margin-top:10px"><button class="btn pri" onclick="guardarPesada()">Guardar pesada</button>'+
+      (P&&CAN_ADM?(PSF.del?'<button class="btn warn" onclick="borrarPesada()">Confirmar: eliminar la pesada '+PSF.tri+'</button>':'<button class="btn warn" onclick="PSF.del=true;render()">Eliminar pesada</button>'):'')+
+      (PSF.err?'<span class="msg err">'+esc(PSF.err)+'</span>':'')+'</div>';}
+  out+='</div>';
+  /* registro */
+  var xs=vals(S.pesadas).sort(function(a,b){return a.fechaRef<b.fechaRef?1:-1;});
+  out+='<div class="card" style="margin-top:12px"><div class="chd"><span class="ct">Pesadas cargadas · '+f(xs.length)+'</span></div><div class="tw"><table><thead><tr><th>Campaña</th><th>Trimestre</th><th>Fecha de referencia</th><th class="r">Filas</th><th class="r">Cabezas pesadas</th><th class="r">kg totales</th></tr></thead><tbody>';
+  for(i=0;i<xs.length;i++){var P2=xs[i],cb=0,kg=0;for(var j=0;j<(P2.filas||[]).length;j++){cb+=P2.filas[j].cab;kg+=P2.filas[j].cab*P2.filas[j].kg;}
+    out+='<tr'+(P2.campaniaId===CAMP?' class="click" onclick="pesTri(\''+P2.trimestre+'\')"':'')+'><td>'+esc(campName(P2.campaniaId))+'</td><td>'+esc(P2.trimestre)+'</td><td>'+fFecha(P2.fechaRef)+'</td><td class="r">'+f((P2.filas||[]).length)+'</td><td class="r">'+f(cb)+'</td><td class="r">'+f(kg)+'</td></tr>';}
+  if(!xs.length)out+='<tr><td colspan="6"><div class="empty">Todavía no hay pesadas.</div></td></tr>';
+  return out+'</tbody></table></div><div class="pnote">En los corrales, la pesada se usa para la producción de carne de Resultado Corral: stock final kg + salidas kg (en destino) − stock inicial kg − entradas kg. AMJ (30/6) es el stock final de la campaña que cierra y el inicial de la siguiente. En los lotes la pesada queda registrada; por ahora no cambia la cosecha de pasto.</div></div>';}
+function guardarPesada(){if(!CAN||!PSF.tri)return;var D=triRef(CAMP,PSF.tri);if(D>hoy()){PSF.err='La fecha de referencia todavía no llegó.';return render();}
+  var fs=pesFilas(D),filas=[],i;
+  for(i=0;i<fs.length;i++){var x=fs[i],vk=x.g.id+'|'+(x.rod||'')+'|'+x.cat,v=PSF.v[vk];if(v==null||String(v).replace(/\s/g,'')==='')continue;var kg=num(v);
+    if(kg===null||kg<=0||kg>1200){PSF.err='El kg/cab de '+x.catN+' en '+x.lug+' tiene que estar entre 1 y 1.200.';return render();}
+    var r={pastoreoId:x.g.id,loteId:x.g.loteId,campoId:campoDeG(x.g)||'',categoriaId:x.cat,cab:x.cab,kg:kg};if(x.rod)r.rodeoId=x.rod;if(gCor(x.g))r.corralId=x.g.corralId||x.g.loteId;filas.push(r);}
+  if(!filas.length){PSF.err='Cargá el kg/cab de al menos una fila.';return render();}
+  var old=pesDe(CAMP,PSF.tri),doc=old?clone(old):{id:uid('pes'),creado:new Date().toISOString()};
+  doc.empresaId=EMP;doc.campaniaId=CAMP;doc.trimestre=PSF.tri;doc.fechaRef=D;doc.filas=filas;doc.actualizado=new Date().toISOString();
+  if(!upsert('gan_pesadas',doc,function(x){return x.id===doc.id;})){PSF.err=LS_ERR;return render();}
+  var t=PSF.tri;PSF={tri:'',v:{},err:'',del:false};pesTri(t);}
+function borrarPesada(){if(!CAN_ADM)return;var P=pesDe(CAMP,PSF.tri);if(!P)return;if(!removeWhere('gan_pesadas',function(x){return x.id===P.id;})){PSF.err=LS_ERR;return render();}PSF={tri:'',v:{},err:'',del:false};render();}
 function rcIng(R,k,n,tc,ms){if(!R.ing[k])R.ing[k]={n:n,tc:0,ms:0};R.ing[k].tc+=tc;R.ing[k].ms+=ms;R.tc+=tc;R.ms+=ms;}
-function viewResCorral(){RCF.camp=CAMP;var i,k,cl=camOpts(),co='<option value=""'+(RCF.camp===''?' selected':'')+'>Todas</option>';for(i=0;i<cl.length;i++)co+='<option value="'+cl[i]+'"'+(RCF.camp===cl[i]?' selected':'')+'>'+esc(campName(cl[i]))+'</option>';
+function viewResCorral(term){term=!!term;if(RCF.term!==term){RCF.term=term;RCF.sel='';RCF.tipo='';}RCF.camp=CAMP;var i,k,cl=camOpts(),co='<option value=""'+(RCF.camp===''?' selected':'')+'>Todas</option>';for(i=0;i<cl.length;i++)co+='<option value="'+cl[i]+'"'+(RCF.camp===cl[i]?' selected':'')+'>'+esc(campName(cl[i]))+'</option>';
   var fo='<option value="">Todos</option>';for(k in S.campos)fo+='<option value="'+k+'"'+(RCF.campo===k?' selected':'')+'>'+esc(S.campos[k].nombre)+'</option>';
   function fs(lbl,code,opts){return '<label class="fr">'+lbl+' <select onchange="'+code+'=this.value;RCF.sel=\'\';render()">'+opts+'</select></label>';}
-  var to='<option value="">Todos</option>';for(k in TIPOS_COR)to+='<option value="'+k+'"'+(RCF.tipo===k?' selected':'')+'>'+TIPOS_COR[k]+'</option>';
-  var cs=vals(S.corrales).filter(function(c){return (!RCF.campo||c.campoId===RCF.campo)&&(!RCF.tipo||c.tipo===RCF.tipo);}).sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es',{numeric:true});}),rows=[];
-  var tg={};for(i=0;i<cs.length;i++){var gs1=rcGs(cs[i].id,RCF.camp),R=resGs(gs1);if(!R.ciclos)continue;rows.push({c:cs[i],R:R});
+  var to='<option value="">Todos</option>';for(k in TIPOS_COR)if(k!=='terminacion')to+='<option value="'+k+'"'+(RCF.tipo===k?' selected':'')+'>'+TIPOS_COR[k]+'</option>';
+  var cs=vals(S.corrales).filter(function(c){return (term?c.tipo==='terminacion':c.tipo!=='terminacion')&&(!RCF.campo||c.campoId===RCF.campo)&&(!RCF.tipo||c.tipo===RCF.tipo);}).sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es',{numeric:true});}),rows=[];
+  var tg={},d30=(RCF.camp||CAMP).substr(0,2);d30=(2000+(+d30))+'-06-30';for(i=0;i<cs.length;i++){var gs1=rcGs(cs[i].id,RCF.camp),R=resGs(gs1);if(!R.ciclos&&!(RCF.camp&&stockLug(cs[i].id,d30)>0))continue; /* también corrales que arrancan la campaña con hacienda (ciclo de la campaña anterior) */rows.push({c:cs[i],R:R});
     var tk=cs[i].tipo||'';if(!tg[tk])tg[tk]={gs:[],n:0,nAb:0};if(R.abierto)tg[tk].nAb++;else{tg[tk].gs=tg[tk].gs.concat(gs1);tg[tk].n++;}}
-  var tots=[],tks=['inicio','recria',''];for(i=0;i<tks.length;i++){var q=tg[tks[i]];if(!q)continue;var RT=resGs(q.gs,q.n);RT.nAb=q.nAb;tots.push({c:{id:'__t_'+(tks[i]||'x'),nombre:'Total '+(TIPOS_COR[tks[i]]||'sin tipo'),tipo:tks[i],tot:true},R:RT});}
-  var h='<div class="card"><div class="chd"><span class="ct">Resultado corrales de inicio y recría · '+(RCF.camp?'campaña '+esc(campName(RCF.camp)):'todas las campañas')+'</span><div class="tools">'+fs('Campo','RCF.campo',fo)+fs('Tipo','RCF.tipo',to)+'</div></div>';
-  h+='<div class="tw"><table><thead><tr><th>Corral</th><th>Tipo</th><th>Rodeo - Categoría</th><th>Estado</th><th>Fecha inicio</th><th class="r">Ciclos</th><th class="r">Cab. entradas</th><th class="r">Peso entrada</th><th class="r">Cab. salidas</th><th class="r">Peso salida destino</th><th class="r">Mortandad</th><th class="r">Días</th><th class="r">ADPV</th><th class="r">Conversión</th><th class="r">Consumo</th><th class="r">Consumo</th></tr>'+
-    '<tr class="sub"><th></th><th></th><th></th><th></th><th></th><th></th><th class="r">cab</th><th class="r">kg/cab</th><th class="r">cab</th><th class="r">kg/cab</th><th class="r">%</th><th class="r"></th><th class="r">kg/cab/día</th><th class="r">kg MS/kg carne</th><th class="r">kg MS/cab/día</th><th class="r">MS % PV</th></tr></thead><tbody>';
+  var tots=[],tks=term?['terminacion']:['inicio','recria',''];for(i=0;i<tks.length;i++){var q=tg[tks[i]];if(!q)continue;var RT=resGs(q.gs,q.n);RT.nAb=q.nAb;tots.push({c:{id:'__t_'+(tks[i]||'x'),nombre:'Total '+(TIPOS_COR[tks[i]]||'sin tipo'),tipo:tks[i],tot:true},R:RT});}
+  var h='<div class="card"><div class="chd"><span class="ct">Resultado corrales de '+(term?'terminación':'inicio y recría')+' · '+(RCF.camp?'campaña '+esc(campName(RCF.camp)):'todas las campañas')+'</span><div class="tools">'+fs('Campo','RCF.campo',fo)+(term?'':fs('Tipo','RCF.tipo',to))+'</div></div>';
+  h+='<div class="tw"><table><thead><tr><th>Corral</th><th>Tipo</th><th>Rodeo - Categoría</th><th>Estado</th><th>Fecha inicio</th><th class="r">Ciclos</th><th class="r">Cab. entradas</th><th class="r">Peso entrada</th><th class="r">Cab. salidas</th><th class="r">Peso salida destino</th><th class="r">Producción de carne</th><th class="r">Mortandad</th><th class="r">Días</th><th class="r">ADPV</th><th class="r">Conversión</th><th class="r">Consumo</th><th class="r">Consumo</th></tr>'+
+    '<tr class="sub"><th></th><th></th><th></th><th></th><th></th><th></th><th class="r">cab</th><th class="r">kg/cab</th><th class="r">cab</th><th class="r">kg/cab</th><th class="r">kg · campaña</th><th class="r">%</th><th class="r"></th><th class="r">kg/cab/día</th><th class="r">kg MS/kg carne</th><th class="r">kg MS/cab/día</th><th class="r">MS % PV</th></tr></thead><tbody>';
   function filaR(r){var T=r.R.T,ok=r.R.ok,tot=r.c.tot;
     return '<tr class="click'+(tot?' tr-ref':'')+(RCF.sel===r.c.id?' sel':'')+'" onclick="RCF.sel=RCF.sel===\''+r.c.id+'\'?\'\':\''+r.c.id+'\';render()"><td class="tdname">'+esc(r.c.nombre)+'</td><td>'+(tot?f(r.R.nCor)+' corral'+(r.R.nCor===1?'':'es')+' vacío'+(r.R.nCor===1?'':'s'):esc(TIPOS_COR[r.c.tipo]||'—'))+'</td><td style="font-size:12px;line-height:1.35">'+(tot?'':Object.keys(r.R.rc).sort().map(esc).join('<br>')||'—')+'</td><td>'+(tot?(r.R.nAb?'<span class="msg">'+f(r.R.nAb)+' con hacienda, fuera del total</span>':''):r.R.abierto?'<span class="bdg by">Con hacienda</span>':'<span class="bdg bg">Vacío</span>')+'</td><td>'+(tot?'':(r.R.fIni?fFecha(r.R.fIni):'—'))+'</td><td class="r">'+f(r.R.ciclos)+'</td>'+
-      '<td class="r">'+f(r.R.cE)+'</td><td class="r">'+f(T.pE)+'</td><td class="r">'+f(r.R.cS)+'</td><td class="r">'+f(T.pSd)+(r.R.sinD?' *':'')+'</td><td class="r">'+(T.mort==null?'—':f(T.mort*100,1))+'</td>'+
+      '<td class="r">'+f(r.R.cE)+'</td><td class="r">'+f(T.pE)+'</td><td class="r">'+f(r.R.cS)+'</td><td class="r">'+f(T.pSd)+(r.R.sinD?' *':'')+'</td><td class="r">'+(r.PC?(r.PC.falta?'<span class="msg" title="Falta la pesada '+esc(r.PC.falta)+'">falta '+esc(r.PC.falta)+'</span>':f(r.PC.kg)+(r.PC.F&&r.PC.F<hoy()&&!tot&&r.R.abierto?'<div class="msg" style="font-size:11px">al '+fFecha(r.PC.F)+'</div>':'')):'—')+'</td><td class="r">'+(T.mort==null?'—':f(T.mort*100,1))+'</td>'+
       '<td class="r">'+(ok?f(T.dur):'—')+'</td><td class="r">'+(ok?f(T.adpv,3):'—')+'</td><td class="r">'+(ok&&T.convMS!=null?f(T.convMS,2):'—')+'</td><td class="r">'+(ok&&T.c2!=null?f(T.c2,2):'—')+'</td><td class="r">'+(ok&&T.c5!=null?f(T.c5*100,2):'—')+'</td></tr>';}
+  /* producción de carne por campaña con pesadas (BUILD 91) */
+  var pcT={};for(i=0;i<rows.length;i++){rows[i].PC=prodCorral(rows[i].c.id,CAMP);var tk2=rows[i].c.tipo||'';if(!pcT[tk2])pcT[tk2]={kg:0,falta:0};if(rows[i].PC.falta)pcT[tk2].falta++;else pcT[tk2].kg+=rows[i].PC.kg;}
+  for(i=0;i<tots.length;i++){var q2=pcT[tots[i].c.tipo||''];tots[i].PC=q2?(q2.falta?{falta:'pesadas ('+q2.falta+' corral'+(q2.falta===1?'':'es')+')'}:{kg:q2.kg}):null;}
   for(i=0;i<rows.length;i++)h+=filaR(rows[i]);
   for(i=0;i<tots.length;i++)h+=filaR(tots[i]);
-  if(!rows.length)h+='<tr><td colspan="16"><div class="empty">No hay corrales con hacienda'+(RCF.camp?' en la campaña '+esc(campName(RCF.camp)):'')+'.</div></td></tr>';
-  h+='</tbody></table></div><div class="pnote">Tocá un corral para ver el detalle. Se suman todos los ciclos del corral en la campaña; cada ciclo pertenece a la campaña en que arrancó, aunque termine en la siguiente. Los totales por tipo suman cabezas, kilos, fechas y entregas de los corrales vacíos y recalculan los indicadores; los corrales con hacienda quedan fuera del total. Producción, ADPV, conversión y consumo por cabeza se calculan con el corral vacío (salió todo lo que entró); con hacienda adentro quedan en blanco. * Hay salidas sin pesada en destino: se usó la pesada en el corral. No incluye desperdicio de ración ni resultado económico.</div></div>';
+  if(!rows.length)h+='<tr><td colspan="17"><div class="empty">No hay corrales con hacienda'+(RCF.camp?' en la campaña '+esc(campName(RCF.camp)):'')+'.</div></td></tr>';
+  h+='</tbody></table></div><div class="pnote">Tocá un corral para ver el detalle. Se suman todos los ciclos del corral en la campaña; cada ciclo pertenece a la campaña en que arrancó, aunque termine en la siguiente. Los totales por tipo suman cabezas, kilos, fechas y entregas de los corrales vacíos y recalculan los indicadores; los corrales con hacienda quedan fuera del total. Producción, ADPV, conversión y consumo por cabeza se calculan con el corral vacío (salió todo lo que entró); con hacienda adentro quedan en blanco. * Hay salidas sin pesada en destino: se usó la pesada en el corral. No incluye desperdicio de ración ni resultado económico. Producción de carne (kg · campaña) = stock final kg + salidas kg (en destino) − stock inicial kg − entradas kg, del 1/7 a hoy: el stock inicial sale de la pesada AMJ de la campaña anterior y, si el corral tiene hacienda, el stock final de la última pesada trimestral (la producción queda calculada a esa fecha). Si falta una pesada, se indica cuál. Los totales incluyen todos los corrales del tipo.</div></div>';
   var sel=null,all=rows.concat(tots);for(i=0;i<all.length;i++)if(all[i].c.id===RCF.sel)sel=all[i];
   if(sel)h+=rcDetalle(sel.c,sel.R);
   return h;}
@@ -1828,12 +1976,13 @@ function rcDetalle(c,R){var T=R.T,ok=R.ok,i;
     fila('Cabezas salidas','cab',f(R.cS))+fila('Fecha media salida','fecha',T.fmS!=null?fFecha(dStr(T.fmS)):'—')+fila('Peso salida origen','kg/cab',f(T.pSo))+fila('Peso salida destino','kg/cab',f(T.pSd)+(R.sinD?' *':''))+
     fila('Desbaste','%',T.desb==null?'—':f(T.desb*100,1))+fila('Mortandad','cab',f(R.cM))+fila('Mortandad','%',T.mort==null?'—':f(T.mort*100,1));
   var p2=fila('A.D.P.V.','kg/cab/día',vo(T.adpv,3))+fila('Eficiencia del stock','%',ok?f(T.efic*100,1):'—')+fila('Duración del engorde','días',vo(T.dur))+
-    fila('Producción de carne','kg/cab',vo(T.prodCab,1))+fila('Producción de carne','kg',vo(T.prod))+fila('Eficiencia de conversión','kg TC/kg carne',vo(T.convTC,2))+fila('Eficiencia de conversión','kg MS/kg carne',vo(T.convMS,2))+
+    fila('Producción de carne','kg/cab',vo(T.prodCab,1))+fila('Producción de carne','kg',vo(T.prod))+(c.tot?'':fila('Producción de carne (campaña, con pesadas)','kg',!PC?'—':PC.falta?'falta pesada '+esc(PC.falta):f(PC.kg)+(PC.F?' (al '+fFecha(PC.F)+')':'')))+fila('Eficiencia de conversión','kg TC/kg carne',vo(T.convTC,2))+fila('Eficiencia de conversión','kg MS/kg carne',vo(T.convMS,2))+
     fila('Consumo 1','kg TC/cab/día',vo(T.c1,2))+fila('Consumo 2','kg MS/cab/día',vo(T.c2,2))+fila('Consumo 3','kg TC/cab/ciclo',vo(T.c3))+fila('Consumo 4','kg MS/cab/ciclo',vo(T.c4))+fila('Consumo 5','MS % PV',ok&&T.c5!=null?f(T.c5*100,2):'—');
   var ks=Object.keys(R.ing).sort(function(a,b){return R.ing[b].tc-R.ing[a].tc;}),p3='';
   for(i=0;i<ks.length;i++){var x=R.ing[ks[i]];p3+='<tr><td>'+esc(x.n)+'</td><td class="r">'+f(x.tc)+'</td><td class="r">'+f(x.ms)+'</td><td class="r">'+(R.tc?f(x.tc/R.tc*100,1):'—')+'</td><td class="r">'+(R.ms?f(x.ms/R.ms*100,1):'—')+'</td></tr>';}
   if(!ks.length)p3='<tr><td colspan="5"><div class="empty">No hay entregas cargadas en este corral.</div></td></tr>';
   else p3+='<tr class="tr-ref"><td>Total</td><td class="r">'+f(R.tc)+'</td><td class="r">'+f(R.ms)+'</td><td class="r">100,0</td><td class="r">100,0</td></tr>';
+  var PC=c.tot?null:prodCorral(c.id,CAMP);
   var h='<div style="margin-top:12px"><div class="ct" style="font-size:16px;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0;margin:0 0 8px">'+esc(c.nombre)+(c.tot?' · '+f(R.nCor)+' corral'+(R.nCor===1?'':'es')+' vacío'+(R.nCor===1?'':'s')+(RCF.campo?' · '+esc(campoName(RCF.campo)):''):' · '+esc(TIPOS_COR[c.tipo]||'')+' · '+esc(campoName(c.campoId)))+' · '+(RCF.camp?'campaña '+esc(campName(RCF.camp)):'todas las campañas')+'</div>'+
     (c.tot?'<div class="pnote" style="margin:0 0 10px">Consolidado: suma cabezas, kilos, fechas ponderadas y entregas de los corrales vacíos del tipo y recalcula los indicadores (no es un promedio de resultados). La duración equivale al promedio de las duraciones ponderado por cabezas.'+(R.nAb?' Quedan fuera '+f(R.nAb)+' corral'+(R.nAb===1?'':'es')+' con hacienda.':'')+'</div>':'')+
     (R.abierto?'<div class="pnote" style="margin:0 0 10px">El corral todavía tiene hacienda: los datos técnicos quedan en blanco hasta que salga todo lo que entró. La alimentación muestra lo entregado hasta hoy.</div>':'')+
@@ -1842,31 +1991,31 @@ function rcDetalle(c,R){var T=R.T,ok=R.ok,i;
     '<div class="pnote">Las raciones se abren en sus ingredientes según la composición copiada al cargar la entrega. Producción de carne = peso salida destino × cabezas salidas − peso de entrada × cabezas entradas. Desbaste = 1 − destino ÷ origen. Eficiencia del stock = producción por cabeza ÷ promedio de los pesos de entrada y salida. Consumo por cabeza sobre el promedio de cabezas entradas y salidas.</div></div></div>';
   return h;}
 function camOpts(){var cs={},i,gs=vals(S.pastoreos);for(i=0;i<gs.length;i++)if(gs[i].campaniaId)cs[gs[i].campaniaId]=1;cs[CAMP]=1;var l=[];for(var k in cs)l.push(k);l.sort();return l;}
-function viewCosecha(){CF.camp=CAMP;var D=datosCosecha(),COL=colorRec(),ms=mesesCamp(CF.camp),HA=haRecCamp(CF.camp),i,k,r;
+function viewCosecha(){CF.camp=CAMP;var D=datosCosecha(),COL=colorRec(),ms=mesesCamp(CF.camp),HA=haRecCamp(CF.camp),i,k,r,lblCampo=CF.campo?campoName(CF.campo):'Todos los campos',lblC=lblCampo+' · Campaña '+campName(CF.camp);
   var cl=camOpts(),co='';for(i=0;i<cl.length;i++)co+='<option value="'+cl[i]+'"'+(CF.camp===cl[i]?' selected':'')+'>'+esc(campName(cl[i]))+'</option>';
   var fo='<option value="">Todos</option>';for(k in S.campos)fo+='<option value="'+k+'"'+(CF.campo===k?' selected':'')+'>'+esc(S.campos[k].nombre)+'</option>';
   var ro='<option value="">Todos</option>',rl=[];for(k in S.tipos)if(esGan(k))rl.push(S.tipos[k]);rl=byName(rl);for(i=0;i<rl.length;i++)ro+='<option value="'+rl[i].id+'"'+(CF.rec===rl[i].id?' selected':'')+'>'+esc(rl[i].nombre)+'</option>';
   function fs(lbl,code,opts){return '<label class="fr">'+lbl+' <select onchange="'+code+'=this.value;render()">'+opts+'</select></label>';}
-  var h='<div class="card"><div class="chd"><span class="ct">Cosecha de forraje (kg MS neta) · campaña '+esc(campName(CF.camp))+'</span><div class="tools">'+
-    fs('Campo','CF.campo',fo)+fs('Recurso','CF.rec',ro)+
-    '<span class="seg"><button class="btn'+(CF.uni==='ms'?' pri':'')+'" onclick="CF.uni=\'ms\';render()">kg MS</button><button class="btn'+(CF.uni==='ha'?' pri':'')+'" onclick="CF.uni=\'ha\';render()">kg MS/ha</button></span></div></div>';
+  var h='<div class="card"><div class="chd"><span class="ct">Cosecha de forraje (kg MS cosechada) · '+esc(lblC)+'</span><div class="tools">'+
+    fs('Campo','CF.campo',fo)+fs('Recurso','CF.rec',ro)+'</div></div>';
+  function segU(k){return '<span class="seg"><button class="btn'+(CF[k]==='ms'?' pri':'')+'" onclick="CF.'+k+'=\'ms\';render()">kg MS</button><button class="btn'+(CF[k]==='ha'?' pri':'')+'" onclick="CF.'+k+'=\'ha\';render()">kg MS/ha</button></span>';}
   /* totales */
   var tP=0,tS=0,tR=0,porRec={},haT=0;for(r in D.mes){porRec[r]=0;for(k in D.mes[r]){porRec[r]+=D.mes[r][k];tP+=D.mes[r][k];}}for(k in D.supMes)tS+=D.supMes[k];for(k in D.resMes)tR+=D.resMes[k];
   var recs={};for(r in HA)if(!CF.rec||r===CF.rec){recs[r]=1;haT+=HA[r];}for(r in porRec)recs[r]=1;for(r in D.res)recs[r]=1;var tT=tP+tR;
   function mc(l,v,u){return '<div class="mc"><div class="mc-lbl">'+l+'</div><div class="mc-val">'+v+(u?'<span class="mc-unit">'+u+'</span>':'')+'</div></div>';}
-  h+='<div class="metrics">'+mc('Pasto cosechado por hacienda (neto)',f(tP),'kg MS')+mc('Reservas',f(tR),'kg MS')+mc('Cosecha total',f(tT),'kg MS')+mc('Cosecha por ha ganadera',haT?f(tT/haT):'—','kg MS/ha')+mc('Suplemento entregado',f(tS),'kg MS')+
+  h+='<div class="metrics">'+mc('Pasto cosechado por hacienda',f(tP),'kg MS')+mc('Reservas',f(tR),'kg MS')+mc('Cosecha total',f(tT),'kg MS')+mc('Cosecha por ha ganadera',haT?f(tT/haT):'—','kg MS/ha')+mc('Suplemento entregado',f(tS),'kg MS')+
     mc('Suplemento sobre el consumo',tP+tS?f(tS/(tP+tS)*100,1):'—','%')+
     '<div class="mc" style="border-left-color:var(--border)"><div class="mc-lbl">Pastoreos de la campaña</div><div style="font-size:13px;line-height:1.5"><b>'+f(D.cnt.ok)+'</b> calculados · '+f(D.cnt.curso)+' en curso · '+
     (D.cnt.err?'<a href="#historico" onclick="setTab(\'historico\');return false" style="color:var(--bad-t)">'+f(D.cnt.err)+' con error</a>':'0 con error')+'</div></div></div>';
   if(!tP&&!tS&&!tR)h+='<div class="empty">No hay pastoreos cerrados con cosecha calculada ni reservas en '+esc(campName(CF.camp))+(D.cnt.curso?' ('+f(D.cnt.curso)+' en curso: suman cuando cierran)':'')+'.</div>';
   h+='</div>';
   /* gráficos */
-  h+='<div class="g2"><div class="card"><div class="chd"><span class="ct">Cosecha por mes: pasto por recurso y reservas (kg MS neta)</span></div><div style="position:relative;height:300px"><canvas id="ch_mes"></canvas></div><div id="lg_mes" class="lgd"></div></div>'+
-    '<div class="card"><div class="chd"><span class="ct">kg MS neta/ha por recurso</span></div><div style="position:relative;height:300px"><canvas id="ch_ha"></canvas></div></div></div>';
+  h+='<div class="g2"><div class="card"><div class="chd"><span class="ct">Cosecha por mes: pasto por recurso y reservas (kg MS cosechada) · '+esc(lblC)+'</span></div><div style="position:relative;height:300px"><canvas id="ch_mes"></canvas></div><div id="lg_mes" class="lgd"></div></div>'+
+    '<div class="card"><div class="chd"><span class="ct">kg MS cosechada/ha por recurso · '+esc(lblC)+'</span></div><div style="position:relative;height:300px"><canvas id="ch_ha"></canvas></div></div></div>';
   /* tabla mes × recurso */
   var rk=[];for(r in recs)rk.push(r);rk.sort(function(a,b){return rName(a).localeCompare(rName(b),'es');});
   var u=CF.uni==='ha';
-  h+='<div class="card"><div class="chd"><span class="ct">Cosecha por mes y recurso (pasto + reservas) · '+(u?'kg MS/ha':'kg MS')+'</span></div><div class="tw"><table><thead><tr><th>Recurso</th><th class="r">ha ganaderas</th>';
+  h+='<div class="card"><div class="chd"><span class="ct">Cosecha por mes y recurso (pasto + reservas) · '+(u?'kg MS/ha':'kg MS')+' · '+esc(lblC)+'</span><div class="tools">'+segU('uni')+'</div></div><div class="tw"><table><thead><tr><th>Recurso</th><th class="r">ha ganaderas</th>';
   for(i=0;i<12;i++)h+='<th class="r">'+mesLbl(ms[i])+'</th>';h+='<th class="r">Total</th></tr></thead><tbody>';
   var colT={};
   for(var x=0;x<rk.length;x++){r=rk[x];var ha=HA[r]||0,tr=0;h+='<tr><td class="tdname"><span class="dot" style="background:'+COL[r]+'"></span>'+esc(r?rName(r):'Sin recurso')+'</td><td class="r">'+f(ha||null,1)+'</td>';
@@ -1877,13 +2026,14 @@ function viewCosecha(){CF.camp=CAMP;var D=datosCosecha(),COL=colorRec(),ms=meses
   h+='<td class="r">'+(tT?(u?(haT?f(tT/haT):'—'):f(tT)):'—')+'</td></tr>';
   if(tR){h+='<tr><td class="msg">de las cuales, reservas</td><td></td>';for(i=0;i<12;i++){var rv=D.resMes[ms[i]]||0;h+='<td class="r msg">'+(rv?(u?(haT?f(rv/haT):'—'):f(rv)):'')+'</td>';}h+='<td class="r msg">'+(u?(haT?f(tR/haT):'—'):f(tR))+'</td></tr>';}
   h+='<tr><td class="msg">Suplemento (kg MS)</td><td></td>';for(i=0;i<12;i++)h+='<td class="r msg">'+(D.supMes[ms[i]]?f(D.supMes[ms[i]]):'')+'</td>';h+='<td class="r msg">'+(tS?f(tS):'—')+'</td></tr>';
-  h+='</tbody></table></div><div class="pnote"><b>Los kg MS son de cosecha neta:</b> el forraje que consumió la hacienda (EV × cabezas·día × 10 kg MS/EV/día − suplemento). No contemplan la eficiencia de pastoreo; la producción bruta del recurso sería kg MS neta ÷ eficiencia. La cosecha de cada pastoreo cerrado se reparte por mes según cabezas·día. Las reservas (rollos y fardos) se suman al recurso del lote en el mes de confección. kg MS/ha = pasto ÷ superficie ganadera del recurso en la campaña (lotes con ese recurso en el Plan de Uso). Los pastoreos en curso no suman hasta cerrar; los que tienen error o ADPV fuera de rango no suman (ver Alertas).</div></div>';
+  h+='</tbody></table></div><div class="pnote"><b>Los kg MS cosechados son</b> el forraje que consumió la hacienda (EV × cabezas·día × 10 kg MS/EV/día − suplemento). No contemplan la eficiencia de pastoreo; la producción bruta del recurso sería kg MS cosechada ÷ eficiencia. La cosecha de cada pastoreo cerrado se reparte por mes según cabezas·día. Las reservas (rollos y fardos) se suman al recurso del lote en el mes de confección. kg MS/ha = pasto ÷ superficie ganadera del recurso en la campaña (lotes con ese recurso en el Plan de Uso). Los pastoreos en curso no suman hasta cerrar; los que tienen error o ADPV fuera de rango no suman (ver Alertas).</div></div>';
   /* acumulado por campaña (debajo de la tabla mes × recurso) */
-  h+='<div class="card"><div class="chd"><span class="ct">Pasto acumulado por campaña ('+(CF.uni==='ha'?'kg MS neta/ha ganadera':'kg MS neta')+', julio → junio)</span></div><div style="position:relative;height:260px"><canvas id="ch_cmp"></canvas></div>'+
-    '<div class="pnote">Usá el botón kg MS / kg MS/ha de arriba para cambiar la unidad. En kg MS/ha, cada campaña se divide por su propia superficie ganadera (con los filtros de campo y recurso).</div></div>';
+  h+='<div class="card"><div class="chd"><span class="ct">Pasto acumulado por campaña ('+(CF.uniA==='ha'?'kg MS cosechada/ha ganadera':'kg MS cosechada')+', julio → junio) · '+esc(lblCampo)+'</span><div class="tools">'+segU('uniA')+'</div></div><div style="position:relative;height:260px"><canvas id="ch_cmp"></canvas></div>'+
+    '<div class="pnote">En kg MS/ha, cada campaña se divide por su propia superficie ganadera (con los filtros de campo y recurso).</div></div>';
+  h+=viewHist(COL,lblCampo+' · todas las campañas');
   /* tabla por lote */
   var ll=[];for(k in D.lot)ll.push(D.lot[k]);ll.sort(function(a,b){return (b.past+(b.res||0))-(a.past+(a.res||0));});
-  h+='<div class="card"><div class="chd"><span class="ct">Por lote · '+f(ll.length)+'</span></div><div class="tw scroll-y"><table><thead><tr><th>Lote</th><th>Campo</th><th>Recurso</th><th class="r">ha</th><th class="r">Pastoreos</th><th class="r">Días</th><th class="r">kg MS pasto</th><th class="r">kg MS reservas</th><th class="r">kg MS/ha</th><th class="r">kg MS supl.</th></tr></thead><tbody>';
+  h+='<div class="card"><div class="chd"><span class="ct">Por lote · '+f(ll.length)+' · '+esc(lblC)+'</span></div><div class="tw scroll-y"><table><thead><tr><th>Lote</th><th>Campo</th><th>Recurso</th><th class="r">ha</th><th class="r">Pastoreos</th><th class="r">Días</th><th class="r">kg MS pasto</th><th class="r">kg MS reservas</th><th class="r">kg MS/ha</th><th class="r">kg MS supl.</th></tr></thead><tbody>';
   for(i=0;i<ll.length;i++){var L=ll[i],lid=L.g?L.g.loteId:L.lote,gh=L.g?gHa(L.g):(S.lotes[lid]?S.lotes[lid].ha:null),np=0,tl=L.past+(L.res||0);for(k in L.n)np++;
     h+='<tr'+(L.g?' class="click" onclick="tab=\'pastoreos\';verPast(\''+L.g.id+'\')"':'')+'><td class="tdname">'+esc(L.g?gName(L.g):pName(lid))+'</td><td>'+esc(campoName(campoDeLote(lid)))+'</td><td><span class="dot" style="background:'+COL[L.rec]+'"></span>'+esc(L.rec?rName(L.rec):'Sin recurso')+'</td><td class="r">'+f(gh,1)+'</td><td class="r">'+f(np)+'</td><td class="r">'+f(L.dias)+'</td><td class="r">'+(L.past?f(L.past):'')+'</td><td class="r">'+(L.res?f(L.res):'')+'</td><td class="r">'+(gh?f(tl/gh):'—')+'</td><td class="r">'+(L.sup?f(L.sup):'')+'</td></tr>';}
   if(!ll.length)h+='<tr><td colspan="10"><div class="empty">Sin datos.</div></td></tr>';
@@ -1891,6 +2041,46 @@ function viewCosecha(){CF.camp=CAMP;var D=datosCosecha(),COL=colorRec(),ms=meses
   COS_D={D:D,COL:COL,ms:ms,HA:HA,rk:rk};
   return h;}
 var COS_D=null;
+/* ---------- PROMEDIO HISTÓRICO POR RECURSO (BUILD 82) ----------
+   kg MS/ha de cada recurso en cada campaña = (pasto + reservas del recurso en la campaña) ÷ ha ganaderas del recurso en esa campaña.
+   Promedio y desvío muestral (n−1) solo con campañas completas: terminadas y con registros desde el 1/7 (el primer inicio de
+   pastoreo de la empresa, con el filtro de campo, es anterior o igual al comienzo de la campaña). Las parciales se muestran aparte. */
+function histRec(){calc();var A={},gs=vals(S.pastoreos),i,k,pri=null;
+  for(i=0;i<gs.length;i++){var g=gs[i];if(gCor(g))continue;if(CF.campo&&campoDeLote(g.loteId)!==CF.campo)continue;var gi=iniOf(g);if(gi&&(!pri||gi<pri))pri=gi;
+    var rec=g.tipoActividadId||'';if(CF.rec&&rec!==CF.rec)continue;var o=BYG[g.id];if(!o||o.err.length||o.adFuera||o.abierto||o.past==null)continue;
+    var mm=monthly(o);for(k in mm){var c=campDeMes(k);if(!A[c])A[c]={};A[c][rec]=(A[c][rec]||0)+mm[k];}}
+  var rs=vals(S.reservas);for(i=0;i<rs.length;i++){var x=rs[i],rr=x.tipoActividadId||'',mk=(x.fecha||'').substr(0,7);if(!mk)continue;if(CF.campo&&x.campoId!==CF.campo)continue;if(CF.rec&&rr!==CF.rec)continue;
+    if(x.fecha&&(!pri||x.fecha<pri))pri=x.fecha;var c2=campDeMes(mk);if(!A[c2])A[c2]={};A[c2][rr]=(A[c2][rr]||0)+resMs(x);}
+  var cs=[];for(k in A)cs.push(k);cs.sort();var H={camps:[],recs:{},pri:pri};
+  for(i=0;i<cs.length;i++){var c3=cs[i],cr=campRango(c3),comp=cr[1]<hoy()&&!!pri&&pri<=cr[0],HA=haRecCamp(c3);H.camps.push({id:c3,comp:comp});
+    for(var r in HA){if(CF.rec&&r!==CF.rec)continue;if(!HA[r])continue;if(!H.recs[r])H.recs[r]={v:{}};H.recs[r].v[c3]=(A[c3][r]||0)/HA[r];}}
+  for(var r2 in H.recs){var R=H.recs[r2],xs=[];for(i=0;i<H.camps.length;i++)if(H.camps[i].comp&&R.v.hasOwnProperty(H.camps[i].id))xs.push(R.v[H.camps[i].id]);
+    R.n=xs.length;R.prom=xs.length?xs.reduce(function(a,b){return a+b;},0)/xs.length:null;
+    if(xs.length>1){var ss=0;for(i=0;i<xs.length;i++)ss+=(xs[i]-R.prom)*(xs[i]-R.prom);R.de=Math.sqrt(ss/(xs.length-1));}else R.de=null;
+    R.cv=R.de!=null&&R.prom?R.de/R.prom*100:null;R.min=xs.length?Math.min.apply(null,xs):null;R.max=xs.length?Math.max.apply(null,xs):null;}
+  return H;}
+function viewHist(COL,lblC){var H=histRec(),rk=[],i,k,nComp=0;for(k in H.recs)rk.push(k);rk.sort(function(a,b){return rName(a).localeCompare(rName(b),'es');});
+  for(i=0;i<H.camps.length;i++)if(H.camps[i].comp)nComp++;
+  var h='<div class="card"><div class="chd"><span class="ct">Promedio histórico por recurso (kg MS cosechada/ha ganadera, ± 1 desvío) · '+esc(lblC)+'</span></div>';
+  h+='<div style="position:relative;height:280px"><canvas id="ch_hist"></canvas></div>';
+  h+='<div class="tw" style="margin-top:10px"><table><thead><tr><th>Recurso</th><th class="r">Campañas completas</th><th class="r">Promedio</th><th class="r">Desvío</th><th class="r">CV %</th><th class="r">Mínimo</th><th class="r">Máximo</th>';
+  for(i=0;i<H.camps.length;i++)h+='<th class="r">'+esc(campName(H.camps[i].id))+(H.camps[i].comp?'':'<br><span style="text-transform:none;font-weight:400">parcial</span>')+'</th>';
+  h+='</tr></thead><tbody>';
+  for(i=0;i<rk.length;i++){var r=rk[i],R=H.recs[r];h+='<tr><td class="tdname"><span class="dot" style="background:'+COL[r]+'"></span>'+esc(r?rName(r):'Sin recurso')+'</td><td class="r">'+f(R.n)+'</td><td class="r"><b>'+f(R.prom)+'</b></td><td class="r">'+f(R.de)+'</td><td class="r">'+f(R.cv,1)+'</td><td class="r">'+f(R.min)+'</td><td class="r">'+f(R.max)+'</td>';
+    for(var j=0;j<H.camps.length;j++){var c=H.camps[j],vv=R.v.hasOwnProperty(c.id)?R.v[c.id]:null;h+='<td class="r"'+(c.comp?'':' style="color:var(--muted)"')+'>'+f(vv)+'</td>';}h+='</tr>';}
+  if(!rk.length)h+='<tr><td colspan="'+(7+H.camps.length)+'"><div class="empty">Sin datos.</div></td></tr>';
+  h+='</tbody></table></div><div class="pnote">kg MS cosechada/ha de cada campaña = (pasto cosechado por la hacienda + reservas del recurso) ÷ superficie ganadera del recurso en esa campaña (lotes con ese recurso en el Plan de Uso). El promedio y el desvío estándar muestral (n − 1) usan solo campañas completas: terminadas y con registros desde el 1 de julio'+(H.pri?' (el primer registro es del '+fFecha(H.pri)+')':'')+'. Las campañas parciales se muestran en gris y no entran en el cálculo. '+(nComp<2?'<b>Por ahora hay '+(nComp?'una sola campaña completa':'ninguna campaña completa')+': el desvío queda vacío.</b> ':nComp<4?'Con '+nComp+' campañas completas el desvío es todavía orientativo. ':'')+'Un recurso con superficie y sin cosecha en una campaña cuenta como 0.</div></div>';
+  HIST_D={H:H,rk:rk,COL:COL};return h;}
+var HIST_D=null;
+function drawHist(){var c=document.getElementById('ch_hist');if(!c||!HIST_D||typeof Chart==='undefined')return;var H=HIST_D.H,rk=HIST_D.rk.filter(function(r){return H.recs[r].prom!=null;}),COL=HIST_D.COL;
+  var lab=[],val=[],de=[],col=[];for(var i=0;i<rk.length;i++){lab.push(rk[i]?rName(rk[i]):'Sin recurso');val.push(H.recs[rk[i]].prom);de.push(H.recs[rk[i]].de);col.push(COL[rk[i]]);}
+  var errPlug={id:'errbar',afterDatasetsDraw:function(ch){var m=ch.getDatasetMeta(0),y=ch.scales.y,ctx=ch.ctx;ctx.save();ctx.strokeStyle='#0F1923';ctx.lineWidth=1.5;
+    for(var j=0;j<m.data.length;j++){var d=de[j];if(d==null)continue;var x=m.data[j].x,y1=y.getPixelForValue(val[j]+d),y0=y.getPixelForValue(Math.max(0,val[j]-d));
+      ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.moveTo(x-6,y1);ctx.lineTo(x+6,y1);ctx.moveTo(x-6,y0);ctx.lineTo(x+6,y0);ctx.stroke();}ctx.restore();}};
+  var mx=0;for(i=0;i<val.length;i++)mx=Math.max(mx,val[i]+(de[i]||0));
+  CHC.push(new Chart(c,{type:'bar',data:{labels:lab,datasets:[{label:'Promedio',data:val,backgroundColor:col,borderWidth:0}]},plugins:[errPlug],
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(t){var d=de[t.dataIndex];return ' Promedio: '+nAR(t.parsed.y)+' kg MS/ha'+(d!=null?' · desvío ± '+nAR(d):' · sin desvío (una campaña)');}}}},
+      scales:{x:{grid:{display:false}},y:{beginAtZero:true,suggestedMax:mx*1.05,ticks:{callback:function(v){return nAR(v);}},grid:{color:'rgba(0,0,0,0.05)'}}}}}));}
 function nAR(v,dec){return v==null?'—':Number(v).toLocaleString('es-AR',{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0});}
 function drawCosecha(){for(var i=0;i<CHC.length;i++){try{CHC[i].destroy();}catch(e){}}CHC=[];
   if(typeof Chart==='undefined'||!COS_D){var e1=document.getElementById('lg_mes');if(e1)e1.innerHTML='<span class="msg">No se pudo cargar Chart.js (revisá la conexión).</span>';return;}
@@ -1917,7 +2107,7 @@ function drawCosecha(){for(var i=0;i<CHC.length;i++){try{CHC[i].destroy();}catch
   /* comparativo acumulado por campaña */
   var cs=[];for(var c in D.porCampMes)cs.push(c);cs.sort();var pal=['#B9C99A','#8BA05E','#4A6533','#2F4220'],cd=[];
   var ml=[];for(j=0;j<12;j++)ml.push(['jul','ago','sep','oct','nov','dic','ene','feb','mar','abr','may','jun'][j]);
-  var uh=CF.uni==='ha';for(var ci=0;ci<cs.length;ci++){var mm=mesesCamp(cs[ci]),acc=0,dd=[],ult=-1,hc2=0,HC=haRecCamp(cs[ci]);for(var hr in HC)if(!CF.rec||hr===CF.rec)hc2+=HC[hr];if(uh&&!hc2)continue;for(j=0;j<12;j++)if(D.porCampMes[cs[ci]][mm[j]])ult=j;
+  var uh=CF.uniA==='ha';for(var ci=0;ci<cs.length;ci++){var mm=mesesCamp(cs[ci]),acc=0,dd=[],ult=-1,hc2=0,HC=haRecCamp(cs[ci]);for(var hr in HC)if(!CF.rec||hr===CF.rec)hc2+=HC[hr];if(uh&&!hc2)continue;for(j=0;j<12;j++)if(D.porCampMes[cs[ci]][mm[j]])ult=j;
     for(j=0;j<12;j++){acc+=D.porCampMes[cs[ci]][mm[j]]||0;dd.push(j<=ult?(uh?acc/hc2:acc):null);}
     cd.push({label:campName(cs[ci]),data:dd,borderColor:pal[Math.max(0,pal.length-cs.length+ci)],backgroundColor:pal[Math.max(0,pal.length-cs.length+ci)],borderWidth:cs[ci]===CF.camp?3:2,pointRadius:2,tension:0});}
   var c3=document.getElementById('ch_cmp');if(c3)CHC.push(new Chart(c3,{type:'line',data:{labels:ml,datasets:cd},options:{responsive:true,maintainAspectRatio:false,
@@ -2112,7 +2302,7 @@ function formRes(){var R=RESF,L=S.lotes[R.lote],c=resCamp(R.fecha),rec=R.lote&&c
   for(var t in TIPOS_RES)to+='<option value="'+t+'"'+(R.tipo===t?' selected':'')+'>'+TIPOS_RES[t]+'</option>';
   return '<div class="form form-c"><label class="wide" style="text-transform:none;font-size:12px;color:var(--text);font-weight:600">'+(R.id?'Editar reserva':'Nueva reserva')+'</label>'+
     '<label>Fecha de confección<input class="ed" type="date" value="'+esc(R.fecha)+'" onchange="RESF.fecha=this.value;render()"></label>'+
-    '<label>Lote<select class="ed" onchange="RESF.lote=this.value;if(!RESF.ha&&S.lotes[this.value]&&S.lotes[this.value].ha)RESF.ha=String(S.lotes[this.value].ha).replace(\'.\',\',\');render()">'+potOptions(R.lote)+'</select></label>'+
+    '<label>Lote<select class="ed" onchange="RESF.lote=this.value;if(!RESF.ha&&S.lotes[this.value]&&S.lotes[this.value].ha)RESF.ha=String(S.lotes[this.value].ha).replace(\'.\',\',\');render()">'+potOptions(R.lote,null,true)+'</select></label>'+
     '<label>Recurso forrajero<input class="ed" disabled value="'+esc(rec?rName(rec):(R.lote?'Sin actividad en el Plan de Uso':'Elegí el lote'))+'"></label>'+
     resIn('ha','Superficie destinada (ha)'+(L&&L.ha?' · lote '+f(L.ha,1):''))+
     '<label>Tipo<select class="ed" onchange="RESF.tipo=this.value;if(!RESF.pct)RESF.pct=resPctSug(this.value);render()">'+to+'</select></label>'+
@@ -2160,7 +2350,7 @@ function viewReservas(){var xs=vals(S.reservas),rows=[],i,k;
   if(!rows.length)h+='<tr><td colspan="14"><div class="empty">'+(xs.length?'No hay reservas con esos filtros.':'Todavía no hay reservas cargadas.')+'</div></td></tr>';
   else{var unT={};for(i=0;i<rows.length;i++)unT[rows[i].tipo]=1;var unico=Object.keys(unT).length===1; /* rollos y fardos no se suman en unidades */
     h+='<tr class="tr-ref"><td colspan="5">Total</td><td class="r">'+(unico?f(tC):'—')+'</td><td></td><td></td><td class="r">'+f(tHa,1)+'</td><td class="r">'+(unico?f(tHa?tC/tHa:null,1):'—')+'</td><td class="r">'+f(tTC)+'</td><td class="r">'+f(tMS)+'</td><td class="r">'+f(tHa?tMS/tHa:null)+'</td><td></td></tr>';}
-  return h+'</tbody></table></div><div class="pnote">kg MS = cantidad × kg/unidad × % MS ÷ 100. El recurso es el actual del lote en la campaña de la fecha. Las reservas se suman a la cosecha del recurso en el mes de confección (solapa Cosecha). Cuando se den a la hacienda, cargalas como suplemento con su ingrediente: así se descuentan en el pastoreo donde se consumen.</div></div>';}
+  return h+'</tbody></table></div><div class="pnote">kg MS = cantidad × kg/unidad × % MS ÷ 100. El recurso es el actual del lote en la campaña de la fecha. Las reservas se suman a la cosecha del recurso en el mes de confección (solapa Resultado cosecha de pasto). Cuando se den a la hacienda, cargalas como suplemento con su ingrediente: así se descuentan en el pastoreo donde se consumen.</div></div>';}
 </script>
 </body>
 </html>
