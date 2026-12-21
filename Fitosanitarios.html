@@ -101,6 +101,18 @@ tbody tr:hover td{background:#EEF3E8}
 .modal-x{float:right;border:none;background:none;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;padding:0 2px;margin:-4px -4px 0 8px}
 .modal-x:hover{color:var(--text)}
 .flt-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.lin-tbl input[type=checkbox]{width:15px;height:15px;padding:0;background:none;border:none;vertical-align:middle}
+.lin-tbl input:disabled{background:var(--bg);color:var(--muted);border-color:var(--border)}
+.lin-tbl input.ha-ed{border-color:var(--terra);font-weight:600}
+tr.lote-off td{color:var(--muted)}
+tr.lote-row td{font-size:11.5px;color:#475569;padding-top:4px;padding-bottom:4px}
+tr.lote-row td.lr-lote{padding-left:16px}
+.gris{color:var(--muted)!important}
+.ok{color:var(--green);font-weight:700}
+.ctl-res{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;margin:2px 0 10px}
+.ctl-res strong{font-variant-numeric:tabular-nums}
+.mejor{background:#E3EDD9!important;color:#2F4220;font-weight:700}
+tr.sub-grp td{padding:6px 8px 2px!important;border-bottom:none}
 .flt-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600;min-width:74px}
 .tdname{font-weight:500}
 .num{text-align:right;white-space:nowrap}
@@ -192,6 +204,7 @@ tbody tr:hover td{background:#EEF3E8}
 /* Permisos: ocultar acciones según nivel */
 body.sin-acceso .inst-bar, body.sin-acceso .page{display:none!important}
 body.nivel-ver .need-cargar, body.nivel-ver .need-admin, body.nivel-cargar .need-admin{display:none!important}
+body:not(.es-puntal) .need-puntal{display:none!important}
 
 footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--card);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0F1923;color:#fff;padding:10px 18px;border-radius:8px;font-size:12px;font-weight:500;z-index:200;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:90vw}
@@ -239,14 +252,14 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
 <div class="page active" id="page-recetas">
   <div class="card">
     <div class="chd">
-      <div class="chd-l"><span class="ct-lg">Recetas</span><span class="ct">Insumos y dosis por ha para una etapa</span></div>
+      <div class="chd-l"><span class="ct-lg">Recetas</span><span class="camp-bdg" id="bdgCampRec"></span><span class="ct">Insumos y dosis por ha para una etapa</span></div>
     </div>
     <div class="tools">
       <input type="text" id="fRecBus" placeholder="Buscar receta o insumo…" oninput="renderRecetas()" style="width:200px">
       <select id="fRecEtapa" onchange="renderRecetas()"><option value="">Todas las etapas</option></select>
       <select id="fRecCult" onchange="renderRecetas()"><option value="">Todos los cultivos</option></select>
       <button class="btn" id="limRec" onclick="limpiarFiltros('rec')">Limpiar</button>
-      <span class="der"><button class="btn btn-primary need-cargar" onclick="abrirReceta(null)">+ Nueva receta</button>
+      <span class="der"><button class="btn" onclick="abrirComparador()">⇄ Comparar recetas</button><button class="btn need-cargar" onclick="abrirTraer()">Traer de otra campaña</button><button class="btn btn-primary need-cargar" onclick="abrirReceta(null)">+ Nueva receta</button>
       <span class="exp-bar"><button class="btn btn-exp" id="expRecX" onclick="exportar('recetas','xlsx')">⬇ Excel</button><button class="btn btn-exp" id="expRecP" onclick="exportar('recetas','pdf')">⬇ PDF</button></span></span>
     </div>
   </div>
@@ -268,6 +281,7 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
     <div class="tools">
       <select id="fProgCult" onchange="renderProg()"><option value="">Todos los cultivos</option></select>
       <button class="btn" id="limProg" onclick="limpiarFiltros('prog')">Limpiar</button>
+      <button class="btn" id="btnVerLotes" onclick="togVerLotes()">Ver lotes</button>
       <span class="der"><button class="btn btn-primary need-cargar" onclick="abrirPrograma(null)">+ Nueva programación</button>
       <span class="exp-bar"><button class="btn btn-exp" id="expProgX" onclick="exportar('prog','xlsx')">⬇ Excel</button><button class="btn btn-exp" id="expProgP" onclick="exportar('prog','pdf')">⬇ PDF</button></span></span>
     </div>
@@ -278,6 +292,20 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
       <thead id="thProg"></thead>
       <tbody id="tbProg"></tbody>
     </table></div>
+  </div>
+  <div class="card" id="ctlCard">
+    <div class="chd">
+      <div class="chd-l"><span class="ct-lg">Control por lote</span><span class="ct">Lotes del Plan de Uso de la campaña contra la estrategia (sin eventuales)</span></div>
+      <div class="tools"><select id="fCtlVer" onchange="renderControl()"><option value="">Todos los lotes</option><option value="sin">Sin programar</option><option value="doble">Con dobles</option></select><button class="btn" id="btnCtl" onclick="togControl()">Ocultar</button></div>
+    </div>
+    <div id="ctlBody">
+      <div class="ctl-res" id="ctlRes"></div>
+      <div class="tw" style="margin-bottom:12px"><table>
+        <thead><tr><th>Etapa</th><th class="num">Lotes con receta</th><th class="num">Ha con receta</th><th class="num">Lotes sin receta</th><th class="num">Ha sin receta</th><th class="num">Lotes dobles</th></tr></thead>
+        <tbody id="tbCtlEt"></tbody>
+      </table></div>
+      <div class="tw"><table class="tbl-fix"><colgroup id="cgCtl"></colgroup><thead id="thCtl"></thead><tbody id="tbCtl"></tbody></table></div>
+    </div>
   </div>
 </div>
 
@@ -317,6 +345,7 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
   <div class="card">
     <div class="cfg-nav">
       <button class="pill on" data-cfg="etapas" onclick="setCfg('etapas')">Etapas</button>
+      <button class="pill" data-cfg="genericas" onclick="setCfg('genericas')">Recetas genéricas</button>
       <button class="pill" data-cfg="precios" onclick="setCfg('precios')">Precios de planificación</button>
     </div>
 
@@ -329,6 +358,18 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
       <div class="tw"><table>
         <thead><tr><th style="width:70px">Orden</th><th>Etapa</th><th class="num">Recetas</th><th></th></tr></thead>
         <tbody id="tbEtapas"></tbody>
+      </table></div>
+    </div>
+
+    <div id="cfg-genericas" style="display:none">
+      <div class="chd">
+        <div class="chd-l"><span class="ct-lg">Recetas genéricas</span><span class="ct">De Puntal, para todas las empresas y campañas</span></div>
+        <button class="btn btn-primary need-puntal" onclick="abrirReceta(null,'gen')">+ Nueva receta genérica</button>
+      </div>
+      <div class="banner-info" style="margin-bottom:10px">Son precargas: al armar una receta se elige «Partir de una receta genérica», se copia a la empresa y la campaña, y se puede cambiar. Solo el Admin Puntal las carga y las edita. El costo se calcula con los precios de esta empresa.</div>
+      <div class="tw"><table>
+        <thead><tr><th>Receta</th><th>Aplica a</th><th class="num">Insumos</th><th class="num">U$S/ha</th><th class="num">EIQ/ha</th><th></th></tr></thead>
+        <tbody id="tbGen"></tbody>
       </table></div>
     </div>
 
@@ -360,7 +401,12 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
 <!-- MODAL RECETA -->
 <div class="modal-bg" id="mRec">
   <div class="modal modal-lg">
-    <h3><button class="modal-x" type="button" title="Cerrar (Esc)" onclick="pedirCerrar('mRec')">×</button><span id="mRecTit">Nueva receta</span></h3>
+    <h3><button class="modal-x" type="button" title="Cerrar (Esc)" onclick="pedirCerrar('mRec')">×</button><span id="mRecTit">Nueva receta</span> <span class="camp-bdg" id="mRecCamp"></span></h3>
+    <div id="recGenWrap" class="ev-box" style="margin:0 0 12px">
+      <div class="fld"><label>Partir de una receta genérica de Puntal <span style="text-transform:none;letter-spacing:0">(opcional)</span></label><select id="recGen" onchange="cargarGenerica(this.value)"></select>
+      <div class="hint">Se copia como receta de esta empresa y esta campaña. Después la podés cambiar.</div></div>
+    </div>
+    <div id="recAviso"></div>
     <div class="grid2">
       <div class="fld"><label>Nombre de la receta</label><input id="recNom" maxlength="90" placeholder="Ej: Barbecho largo soja — glifo + 2,4D"></div>
       <div class="fld"><label>Etapa</label><select id="recEtapa"></select></div>
@@ -413,7 +459,10 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
         <button class="btn" type="button" id="pgTodos" onclick="pgSelTodos()">Seleccionar todos</button>
         <span id="pgCount" style="font-size:12px;color:var(--muted)"></span>
       </div>
-      <div class="lotes-pick" id="pgLotes"></div>
+      <div class="tw" style="max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:8px"><table class="lin-tbl">
+        <thead><tr><th style="width:34px"></th><th>Campo</th><th>Lote</th><th>Ambiente</th><th class="num">Ha del plan</th><th class="num">Ha</th></tr></thead>
+        <tbody id="pgLotes"></tbody>
+      </table></div>
     </div>
     <div class="grid3" style="margin-top:12px">
       <div class="fld"><label>Ha</label><input id="pgHa" type="number" min="0" step="0.1" oninput="onPgHa()"><div class="hint" id="pgHaHint"></div></div>
@@ -427,6 +476,42 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
       <button class="btn" onclick="pedirCerrar('mProg')">Cancelar</button>
       <span class="msg" id="pgMsg"></span>
     </div>
+  </div>
+</div>
+
+<!-- MODAL TRAER RECETAS DE OTRA CAMPAÑA -->
+<div class="modal-bg" id="mTraer">
+  <div class="modal" style="max-width:760px">
+    <h3><button class="modal-x" type="button" title="Cerrar (Esc)" onclick="pedirCerrar('mTraer')">×</button>Traer recetas de otra campaña <span class="camp-bdg" id="mTraerCamp"></span></h3>
+    <div class="tools" style="margin-bottom:10px">
+      <span class="flt-lbl">Desde la campaña</span><select id="trCamp" onchange="renderTraer()"></select>
+      <button class="btn" type="button" id="trTodas" onclick="trSelTodas()">Seleccionar todas</button>
+      <span id="trCount" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div class="tw" style="max-height:420px;overflow-y:auto"><table>
+      <thead><tr><th style="width:34px"></th><th>Receta</th><th>Etapa</th><th>Aplica a</th><th class="num">Insumos</th></tr></thead>
+      <tbody id="tbTraer"></tbody>
+    </table></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="traerRecetas()">Traer las seleccionadas</button>
+      <button class="btn" onclick="pedirCerrar('mTraer')">Cancelar</button>
+      <span class="msg" id="trMsg"></span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL COMPARADOR DE RECETAS -->
+<div class="modal-bg" id="mComp">
+  <div class="modal modal-lg">
+    <h3><button class="modal-x" type="button" title="Cerrar (Esc)" onclick="pedirCerrar('mComp')">×</button>Comparar recetas <span class="camp-bdg" id="mCompCamp"></span></h3>
+    <div class="tools" style="margin-bottom:10px">
+      <span class="flt-lbl">Cultivo</span><select id="cmpCult" onchange="onCmpCult()"></select>
+      <span class="der"><span class="exp-bar"><button class="btn btn-exp" id="expCmpX" onclick="exportar('comp','xlsx')">⬇ Excel</button><button class="btn btn-exp" id="expCmpP" onclick="exportar('comp','pdf')">⬇ PDF</button></span></span>
+    </div>
+    <div class="flt-row"><span class="flt-lbl">Recetas</span><div class="chips" id="cmpRecs"></div></div>
+    <div class="hint" style="font-size:11px;color:var(--muted);margin:2px 0 10px 82px">Elegí de 2 a 4. <span class="bdg bdg-gris">Puntal</span> = receta genérica.</div>
+    <div class="tw"><table class="tbl-fix" id="tblComp"><colgroup id="cgComp"></colgroup><thead id="thComp"></thead><tbody id="tbComp"></tbody></table></div>
+    <div class="modal-actions"><button class="btn" onclick="pedirCerrar('mComp')">Cerrar</button></div>
   </div>
 </div>
 
@@ -475,19 +560,21 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
    de acción. No crea nada de eso.
    Datos propios (localStorage hasta que exista backend; ver handoff Mariana):
      pa_fito_etapas   etapas (global, después pasa a Maestros)
-     pa_fito_recetas  recetas por empresa
+     pa_fito_recetas  recetas por empresa y campaña (BUILD 4)
+     pa_fito_genericas recetas genéricas de Puntal (global, BUILD 4)
      pa_fito_programaciones  programaciones por empresa + campaña (BUILD 2)
      pa_fito_precios  precio de planificación por empresa e insumo
      pa_fito_stock    stock disponible manual por empresa e insumo
    ES5 estricto: var/function, sin arrow, sin template literals, sin promesas.
    ============================================================================ */
-var VERSION = 'v2026-11-30 19:22';
-var BUILD = 3;
+var VERSION = 'v2026-12-21 13:55';
+var BUILD = 4;
 var HERRAMIENTA = 'Fitosanitarios';
 
 var LS_ETAPAS = 'pa_fito_etapas', LS_RECETAS = 'pa_fito_recetas', LS_PROG = 'pa_fito_prog',
     LS_PRECIOS = 'pa_fito_precios', LS_STOCK = 'pa_fito_stock', LS_MIGR = 'pa_fito_migrado_v1',
-    LS_UI = 'pa_fito_ui', LS_PROGRAMAS = 'pa_fito_programaciones', LS_MIGR2 = 'pa_fito_migrado_v2';
+    LS_UI = 'pa_fito_ui', LS_PROGRAMAS = 'pa_fito_programaciones', LS_MIGR2 = 'pa_fito_migrado_v2',
+    LS_GENERICAS = 'pa_fito_genericas', LS_MIGR3 = 'pa_fito_migrado_v3';
 
 var SIN_ACCESO = false;
 var EMP = null, CAMP = null, CTX = null, TAB = 'recetas', CFG = 'etapas';
@@ -519,7 +606,7 @@ var SNAP = {};
 function estadoModal(id){
   try{
     if(id === 'mRec' && RED) return JSON.stringify([val('recNom'), val('recEtapa'), val('recObs'), RED.cultivoIds, RED.lineas]);
-    if(id === 'mProg' && PG) return JSON.stringify([val('pgCult'), val('pgNom'), byId('pgEvent').checked, byId('pgSumar').checked, PG.sel, val('pgHa'), leerEtapasPg()]);
+    if(id === 'mProg' && PG) return JSON.stringify([val('pgCult'), val('pgNom'), byId('pgEvent').checked, byId('pgSumar').checked, PG.sel, PG.haLot, val('pgHa'), leerEtapasPg()]);
     if(id === 'mEtapa') return val('etNom');
   }catch(e){}
   return '';
@@ -531,7 +618,7 @@ function pedirCerrar(id){
   }
   cerrarModal(id);
 }
-var ORDEN_MODALES = ['mConf','mLotes','mDet','mEtapa','mRec','mProg'];
+var ORDEN_MODALES = ['mConf','mLotes','mDet','mEtapa','mRec','mProg','mTraer','mComp'];
 document.addEventListener('keydown', function(ev){
   if(ev.key !== 'Escape' && ev.keyCode !== 27) return;
   for(var i=0;i<ORDEN_MODALES.length;i++){ if(modalAbierto(ORDEN_MODALES[i])){ pedirCerrar(ORDEN_MODALES[i]); ev.preventDefault(); return; } }
@@ -542,7 +629,8 @@ function rayar(tb){
   var rs = tb.rows, par = false;
   for(var i=0;i<rs.length;i++){
     var c = rs[i].className || '';
-    if(c.indexOf('sec') >= 0 || c.indexOf('row-total') >= 0){ par = false; continue; }
+    if(c.indexOf('sec') >= 0 || c.indexOf('row-total') >= 0 || c.indexOf('sub-grp') >= 0){ par = false; continue; }
+    if(c.indexOf('lote-row') >= 0) continue;
     rs[i].className = c.replace(/\balt\b/g,'').replace(/^\s+|\s+$/g,'') + (par ? ' alt' : '');
     par = !par;
   }
@@ -569,7 +657,7 @@ function campoPermitido(cid){
   return !ids.length || indexOf(ids, cid) >= 0;
 }
 function aplicarPermisos(){
-  var cls = puede('administrar') ? 'nivel-administrar' : (puede('cargar') ? 'nivel-cargar' : 'nivel-ver');
+  var cls = (puede('administrar') ? 'nivel-administrar' : (puede('cargar') ? 'nivel-cargar' : 'nivel-ver')) + ((!CTX || esAdminPuntal()) ? ' es-puntal' : '');
   document.body.className = cls;
   var b = byId('badgePerm'), av = byId('avisoPerm');
   SIN_ACCESO = false;
@@ -739,14 +827,17 @@ function borrarEtapaDato(id){
 }
 function etapaPorId(id){ var a = listarEtapas(); for(var i=0;i<a.length;i++){ if(a[i].id === id) return a[i]; } return null; }
 
-function listarRecetas(){
+// BUILD 4: las recetas son de la empresa y de una campaña.
+function recetasEmpresa(){
   if(fnPA('listarRecetasFito')) return PA.demo.listarRecetasFito(EMP) || [];
   var a = lsGet(LS_RECETAS, []), out = [];
   for(var i=0;i<a.length;i++){ if(a[i].empresaId === EMP) out.push(a[i]); }
   return out;
 }
+function recetasDeCampania(c){ var a = recetasEmpresa(), out = []; for(var i=0;i<a.length;i++){ if(a[i].campaniaId === c) out.push(a[i]); } return out; }
+function listarRecetas(){ return CAMP ? recetasDeCampania(CAMP) : []; }
 function guardarRecetaDato(r){
-  r.empresaId = EMP;
+  r.empresaId = EMP; if(!r.campaniaId) r.campaniaId = CAMP;
   if(fnPA('guardarRecetaFito')) return PA.demo.guardarRecetaFito(r);
   var a = lsGet(LS_RECETAS, []), hit = false;
   if(!r.id) r.id = uid('rec');
@@ -760,14 +851,62 @@ function borrarRecetaDato(id){
   for(var i=0;i<a.length;i++){ if(a[i].id !== id) out.push(a[i]); }
   lsSet(LS_RECETAS, out);
 }
-function recetaPorId(id){ var a = listarRecetas(); for(var i=0;i<a.length;i++){ if(a[i].id === id) return a[i]; } return null; }
+function recetaPorId(id){ var a = recetasEmpresa(); for(var i=0;i<a.length;i++){ if(a[i].id === id) return a[i]; } return null; }
 
-/* PROGRAMACIÓN (BUILD 2) = { id, empresaId, campaniaId, nombre, taId,
+/* RECETAS GENÉRICAS (BUILD 4): catálogo de Puntal para todas las empresas y campañas.
+   Las arma el Admin Puntal. Al elegir una se copia como receta propia de la empresa y la campaña.
+   GENERICA = { id, nombre, etapaId, cultivos:[{id, nombre}], lineas:[{insumoId, nombre, dosis}], obs }
+   Se guardan los nombres para encontrar el insumo y el cultivo en cada empresa. */
+function listarGenericas(){
+  var a = fnPA('listarRecetasGenericasFito') ? (PA.demo.listarRecetasGenericasFito() || []) : lsGet(LS_GENERICAS, []);
+  return a.slice().sort(function(x,y){ var ex = etapaPorId(x.etapaId), ey = etapaPorId(y.etapaId); return ((ex?ex.orden:99)-(ey?ey.orden:99)) || cmpTxt(x.nombre, y.nombre); });
+}
+function guardarGenericaDato(g){
+  if(fnPA('guardarRecetaGenericaFito')) return PA.demo.guardarRecetaGenericaFito(g);
+  var a = lsGet(LS_GENERICAS, []), hit = false;
+  if(!g.id) g.id = uid('gen');
+  for(var i=0;i<a.length;i++){ if(a[i].id === g.id){ a[i] = g; hit = true; break; } }
+  if(!hit) a.push(g);
+  lsSet(LS_GENERICAS, a); return g;
+}
+function borrarGenericaDato(id){
+  if(fnPA('borrarRecetaGenericaFito')) return PA.demo.borrarRecetaGenericaFito(id);
+  var a = lsGet(LS_GENERICAS, []), out = [];
+  for(var i=0;i<a.length;i++){ if(a[i].id !== id) out.push(a[i]); }
+  lsSet(LS_GENERICAS, out);
+}
+function genericaPorId(id){ var a = listarGenericas(); for(var i=0;i<a.length;i++){ if(a[i].id === id) return a[i]; } return null; }
+function norm(t){ return String(t||'').toLowerCase().replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); }
+// Insumo de la empresa activa para una línea de genérica: por id y, si no, por nombre.
+function insDeLinea(l){
+  if(l.insumoId && CAT.ins[l.insumoId]) return CAT.ins[l.insumoId];
+  var n = norm(l.nombre); if(!n) return null;
+  for(var i=0;i<CAT.insList.length;i++){ if(norm(CAT.insList[i].nombre) === n) return CAT.insList[i]; }
+  return null;
+}
+function taDeCultivo(c){
+  if(c.id && CAT.ta[c.id]) return c.id;
+  var n = norm(c.nombre);
+  for(var i=0;i<CAT.taList.length;i++){ if(norm(CAT.taList[i].nombre) === n) return CAT.taList[i].id; }
+  return null;
+}
+// Genérica vista como receta de esta empresa (para calcular, mostrar y comparar).
+function genericaComoReceta(g){
+  var lin = [], cult = [], falt = [], i;
+  for(i=0;i<(g.lineas||[]).length;i++){ var x = insDeLinea(g.lineas[i]); if(x) lin.push({ insumoId:x.id, dosis:g.lineas[i].dosis }); else falt.push(g.lineas[i].nombre || '(sin nombre)'); }
+  for(i=0;i<(g.cultivos||[]).length;i++){ var t = taDeCultivo(g.cultivos[i]); if(t) cult.push(t); }
+  return { id:'gen:'+g.id, nombre:g.nombre, etapaId:g.etapaId, cultivoIds:cult, lineas:lin, obs:g.obs||'', generica:true, faltan:falt,
+    sinCultivo:!!((g.cultivos||[]).length && !cult.length) };
+}
+
+/* PROGRAMACIÓN (BUILD 2, ampliada en el BUILD 4) = { id, empresaId, campaniaId, nombre, taId,
      actIds:[]   actividades del Plan de Uso de donde sale la superficie ([] = cargada a mano)
+     haLotes:{actId: ha}   ha de un lote cuando se cambió a mano (si no, la del Plan de Uso)
      ha          null = suma de esos lotes (se actualiza sola); número = a mano o total ajustado
      haPlanRef   suma de los lotes en el momento de ajustar el total (solo referencia)
      etapas:{ etapaId: recetaId }   una receta por etapa
-     eventual    programación para ocasiones especiales (ej.: control de nabo resistente)
+     eventual    programación para ocasiones especiales (ej.: control de nabo resistente):
+                 ha de un cultivo, sin lotes (BUILD 4)
      sumar       si es eventual: se suma o no al total de la necesidad }  */
 function progEmpresa(){
   if(fnPA('listarProgramacionesFito')) return PA.demo.listarProgramacionesFito(EMP) || [];
@@ -794,11 +933,13 @@ function borrarProgDato(id){
 function progPorId(id){ var a = listarProg(); for(var i=0;i<a.length;i++){ if(a[i].id === id) return a[i]; } return null; }
 function nEtapasConReceta(p){ var n = 0; if(!p || !p.etapas) return 0; for(var k in p.etapas){ if(p.etapas.hasOwnProperty(k) && p.etapas[k]) n++; } return n; }
 function origenProg(p){ if(!p.actIds || !p.actIds.length) return 'mano'; return (p.ha != null && p.ha !== '') ? 'ajustado' : 'plan'; }
+function haLote(p, a){ var m = p.haLotes || {}; return (m[a.id] != null && m[a.id] !== '') ? num(m[a.id]) : a.ha; }
 function haPlan(p){
   var t = 0, n = 0, falt = 0, ids = p.actIds || [];
-  for(var i=0;i<ids.length;i++){ var a = CAT.actsById[ids[i]]; if(a){ t += a.ha; n++; } else falt++; }
+  for(var i=0;i<ids.length;i++){ var a = CAT.actsById[ids[i]]; if(a){ t += haLote(p, a); n++; } else falt++; }
   return { ha:t, n:n, falt:falt };
 }
+function hayHaEditadas(p){ var m = p.haLotes || {}; for(var k in m){ if(m.hasOwnProperty(k) && indexOf(p.actIds||[], k) >= 0) return true; } return false; }
 function haProg(p){ return origenProg(p) === 'plan' ? haPlan(p).ha : num(p.ha); }
 function cuentaEnTotal(p){ return !p.eventual || !!p.sumar; }
 // Costo y EIQ de una programación (opcional: una sola etapa). Si falta un precio, se marca.
@@ -865,7 +1006,7 @@ function aplicaCelda(r){
 // Quita recetas que ya no corresponden (borradas, de otra etapa o que no aplican al cultivo).
 // La programación queda, con su superficie, aunque se quede sin recetas.
 function limpiarAsignaciones(){
-  var ps = progEmpresa(), quitadas = 0, recs = {}, rl = listarRecetas();
+  var ps = progEmpresa(), quitadas = 0, recs = {}, rl = recetasEmpresa();
   for(var i=0;i<rl.length;i++) recs[rl[i].id] = rl[i];
   for(var j=0;j<ps.length;j++){
     var p = ps[j], cambio = false;
@@ -873,7 +1014,7 @@ function limpiarAsignaciones(){
       if(!p.etapas.hasOwnProperty(k)) continue;
       if(!p.etapas[k]){ delete p.etapas[k]; cambio = true; continue; }
       var r = recs[p.etapas[k]];
-      if(!r || r.etapaId !== k || (p.taId && !recetaAplica(r, p.taId))){ delete p.etapas[k]; cambio = true; quitadas++; }
+      if(!r || r.etapaId !== k || (r.campaniaId && r.campaniaId !== p.campaniaId) || (p.taId && !recetaAplica(r, p.taId))){ delete p.etapas[k]; cambio = true; quitadas++; }
     }
     if(cambio) guardarProgDato(p);
   }
@@ -896,6 +1037,48 @@ function migrarProgV2(){
     if(p.actividadId) g.actIds.push(p.actividadId);
   }
   lsSet(LS_PROGRAMAS, nuevo); lsSet(LS_MIGR2, { fecha:hoyTxt(), n:n });
+  return n;
+}
+
+/* BUILD 4: las recetas pasan a ser por campaña. Cada receta sin campaña queda en la campaña de
+   las programaciones que la usan (si la usan dos campañas, se duplica); las que no se usan
+   quedan en la campaña elegida. Corre cada vez que hay recetas sin campaña (con una campaña elegida). */
+function migrarRecetasV3(){
+  if(fnPA('listarRecetasFito') || !CAMP) return 0;
+  var recs = lsGet(LS_RECETAS, []), progs = lsGet(LS_PROGRAMAS, []), nuevas = [], n = 0, i, j, k, hay = false;
+  for(i=0;i<recs.length;i++){ if(!recs[i].campaniaId){ hay = true; break; } }
+  if(!hay) return 0;
+  for(i=0;i<recs.length;i++){
+    var r = recs[i]; if(r.campaniaId){ nuevas.push(r); continue; }
+    var camps = [];
+    for(j=0;j<progs.length;j++){
+      var p = progs[j]; if(p.empresaId !== r.empresaId) continue;
+      for(k in p.etapas){ if(p.etapas.hasOwnProperty(k) && p.etapas[k] === r.id && indexOf(camps, p.campaniaId) < 0) camps.push(p.campaniaId); }
+    }
+    if(!camps.length) camps.push(CAMP);
+    for(j=0;j<camps.length;j++){
+      var c = JSON.parse(JSON.stringify(r)); c.campaniaId = camps[j];
+      if(j > 0){
+        c.id = uid('rec');
+        for(var q=0;q<progs.length;q++){
+          if(progs[q].empresaId !== r.empresaId || progs[q].campaniaId !== camps[j]) continue;
+          for(k in progs[q].etapas){ if(progs[q].etapas.hasOwnProperty(k) && progs[q].etapas[k] === r.id) progs[q].etapas[k] = c.id; }
+        }
+      }
+      nuevas.push(c); n++;
+    }
+  }
+  lsSet(LS_RECETAS, nuevas); lsSet(LS_PROGRAMAS, progs); lsSet(LS_MIGR3, { fecha:hoyTxt(), n:n });
+  return n;
+}
+// BUILD 4: las eventuales son ha de un cultivo, sin lotes. Las que tenían lotes quedan con su total.
+function normalizarEventuales(){
+  var ps = listarProg(), n = 0;
+  for(var i=0;i<ps.length;i++){
+    var p = ps[i]; if(!p.eventual || !p.actIds || !p.actIds.length) continue;
+    var h = haProg(p); if(!(h > 0)) continue;
+    p.ha = r2(h); p.actIds = []; p.haPlanRef = null; p.haLotes = {}; guardarProgDato(p); n++;
+  }
   return n;
 }
 
@@ -990,12 +1173,12 @@ function cambiarEmpresa(id){
   PA.setEmpresaActiva(id, function(err, ctx){
     if(err){ toast('No se pudo cambiar de empresa'); return; }
     CTX = ctx; EMP = ctx.empresaActivaId;
-    poblarCampanias(); cargarCatalogos(); aplicarPermisos(); poblarFiltros(); renderTodo();
+    poblarCampanias(); cargarCatalogos(); normalizarEventuales(); aplicarPermisos(); poblarFiltros(); renderTodo();
   });
 }
 function cambiarCampania(id){
   CAMP = id || null; var ui = lsGet(LS_UI, {}); ui.camp = CAMP; lsSet(LS_UI, ui);
-  cargarCatalogos(); poblarFiltros(); renderTodo();
+  migrarRecetasV3(); cargarCatalogos(); normalizarEventuales(); poblarFiltros(); renderTodo();
 }
 function setTab(t){
   TAB = t;
@@ -1011,6 +1194,7 @@ function setCfg(c){
   for(var i=0;i<bs.length;i++) bs[i].className = 'pill' + (bs[i].getAttribute('data-cfg') === c ? ' on' : '');
   byId('cfg-etapas').style.display = c === 'etapas' ? '' : 'none';
   byId('cfg-precios').style.display = c === 'precios' ? '' : 'none';
+  byId('cfg-genericas').style.display = c === 'genericas' ? '' : 'none';
   renderCfg();
 }
 function salir(){ if(hayPA() && PA.logout) PA.logout(); location.href = 'login.html'; }
@@ -1074,7 +1258,7 @@ function renderTodo(){
   byId('cntRec').textContent = listarRecetas().length;
   byId('cntProg').textContent = listarProg().length;
   var cTxt = CAMP ? 'Campaña ' + nombreCampania(CAMP) : 'Sin campaña';
-  byId('bdgCampProg').textContent = cTxt; byId('bdgCampNec').textContent = cTxt;
+  byId('bdgCampProg').textContent = cTxt; byId('bdgCampNec').textContent = cTxt; byId('bdgCampRec').textContent = cTxt;
   if(TAB === 'recetas') renderRecetas();
   else if(TAB === 'prog') renderProg();
   else if(TAB === 'nec') renderNec();
@@ -1109,7 +1293,7 @@ function renderRecetas(){
   var rs = recetasFiltradas(), tb = byId('tbRec'), ets = listarEtapas(), uso = usoRecetaCamp();
   habilitar(['expRecX','expRecP'], rs.length > 0);
   if(!rs.length){
-    tb.innerHTML = '<tr><td colspan="7"><div class="empty">'+(listarRecetas().length ? 'No hay recetas con esos filtros.' : 'Todavía no hay recetas para esta empresa. Armá la primera con «+ Nueva receta».')+'</div></td></tr>';
+    tb.innerHTML = '<tr><td colspan="7"><div class="empty">'+(!CAMP ? 'Elegí una campaña arriba.' : (listarRecetas().length ? 'No hay recetas con esos filtros.' : 'Todavía no hay recetas en la campaña '+esc(nombreCampania(CAMP))+'. Armá la primera con «+ Nueva receta», partí de una genérica o traelas de otra campaña.'))+'</div></td></tr>';
     return;
   }
   var porEt = {}, sinEt = [];
@@ -1137,24 +1321,54 @@ function renderRecetas(){
 }
 
 /* --- editor de receta --- */
-var RED = null;   // receta en edición: {id, cultivoIds, lineas:[{insumoId, dosis}]}
-function abrirReceta(id){
-  var r = id ? recetaPorId(id) : null;
-  RED = { id:(r ? r.id : null), cultivoIds:(r ? (r.cultivoIds||[]).slice() : []), lineas:[] };
+var RED = null;   // receta en edición: {id, gen, cultivoIds, lineas:[{insumoId, dosis}]}
+// modo 'gen' = receta genérica de Puntal (id es el de la genérica)
+function abrirReceta(id, modo){
+  var gen = modo === 'gen';
+  if(gen && !(!CTX || esAdminPuntal())) return;
+  if(!gen && !CAMP){ toast('Elegí una campaña arriba'); return; }
+  var r = id ? (gen ? genericaComoReceta(genericaPorId(id)) : recetaPorId(id)) : null;
+  RED = { id:(r ? (gen ? id : r.id) : null), gen:gen, cultivoIds:(r ? (r.cultivoIds||[]).slice() : []), lineas:[] };
   var ls = r ? (r.lineas||[]) : [];
   for(var i=0;i<ls.length;i++) RED.lineas.push({ insumoId:ls[i].insumoId, dosis:ls[i].dosis });
   if(!RED.lineas.length) RED.lineas.push({ insumoId:'', dosis:'' });
-  byId('mRecTit').textContent = r ? 'Editar receta' : 'Nueva receta';
+  byId('mRecTit').textContent = gen ? (r ? 'Editar receta genérica' : 'Nueva receta genérica') : (r ? 'Editar receta' : 'Nueva receta');
+  byId('mRecCamp').textContent = gen ? 'Puntal · todas las empresas' : 'Campaña ' + nombreCampania(r && r.campaniaId ? r.campaniaId : CAMP);
   byId('recNom').value = r ? r.nombre : '';
   byId('recObs').value = r ? (r.obs||'') : '';
   var ets = listarEtapas(), h = '<option value="">— Elegí la etapa —</option>';
   var pre = r ? r.etapaId : val('fRecEtapa');
   for(var e=0;e<ets.length;e++) h += '<option value="'+ets[e].id+'"'+(ets[e].id === pre ? ' selected' : '')+'>'+esc(ets[e].nombre)+'</option>';
   byId('recEtapa').innerHTML = h;
+  // Partir de una genérica: solo al crear una receta de la empresa
+  var gs = listarGenericas(), wrap = byId('recGenWrap');
+  if(!gen && !r && gs.length){
+    var go = '<option value="">— Sin genérica: la armo desde cero —</option>', grp = null;
+    for(var g=0;g<gs.length;g++){
+      var eg = etapaPorId(gs[g].etapaId), gn = eg ? eg.nombre : 'Sin etapa';
+      if(gn !== grp){ if(grp !== null) go += '</optgroup>'; grp = gn; go += '<optgroup label="'+esc(gn)+'">'; }
+      go += '<option value="'+gs[g].id+'">'+esc(gs[g].nombre)+'</option>';
+    }
+    if(grp !== null) go += '</optgroup>';
+    byId('recGen').innerHTML = go; wrap.style.display = '';
+  } else wrap.style.display = 'none';
+  byId('recAviso').innerHTML = (r && r.faltan && r.faltan.length) ? (gen ? '<div class="banner-info" style="margin-bottom:10px">La genérica también lleva <strong>'+esc(r.faltan.join(', '))+'</strong>, que no está en Maestros de esta empresa: no se ve acá, pero se mantiene al guardar.</div>' : avisoFaltan(r.faltan)) : '';
   byId('recMsg').textContent = '';
   renderRecCults(); renderLineas();
   abrirModal('mRec');
   setTimeout(function(){ try{ byId('recNom').focus(); }catch(e){} }, 30);
+}
+function avisoFaltan(lista){ return '<div class="banner-warn" style="margin-bottom:10px">No están en Maestros de esta empresa: <strong>'+esc(lista.join(', '))+'</strong>. Elegí el insumo equivalente o dalo de alta en Maestros.</div>'; }
+function cargarGenerica(gid){
+  var g = gid ? genericaPorId(gid) : null;
+  if(!g){ byId('recAviso').innerHTML = ''; return; }
+  var r = genericaComoReceta(g);
+  byId('recNom').value = g.nombre; byId('recEtapa').value = g.etapaId || ''; byId('recObs').value = g.obs || '';
+  RED.cultivoIds = r.cultivoIds.slice(); RED.lineas = [];
+  for(var i=0;i<r.lineas.length;i++) RED.lineas.push({ insumoId:r.lineas[i].insumoId, dosis:r.lineas[i].dosis });
+  if(!RED.lineas.length) RED.lineas.push({ insumoId:'', dosis:'' });
+  byId('recAviso').innerHTML = (r.faltan.length ? avisoFaltan(r.faltan) : '') + (r.sinCultivo ? '<div class="banner-warn" style="margin-bottom:10px">Los cultivos de la genérica no están en esta empresa: elegí a qué cultivos aplica.</div>' : '');
+  renderRecCults(); renderLineas();
 }
 function renderRecCults(){
   var h = '<span class="chip'+(RED.cultivoIds.length ? '' : ' on')+'" onclick="togCult(\'\')">Todos los cultivos</span>';
@@ -1220,14 +1434,14 @@ function setLinDosis(i, v){ RED.lineas[i].dosis = v; pintarLinea(i); pintarTotal
 function agregarLinea(){ RED.lineas.push({ insumoId:'', dosis:'' }); renderLineas(); }
 function quitarLinea(i){ RED.lineas.splice(i, 1); if(!RED.lineas.length) RED.lineas.push({ insumoId:'', dosis:'' }); renderLineas(); }
 function guardarReceta(){
-  if(!puede('cargar')) return;
+  if(RED.gen ? !(!CTX || esAdminPuntal()) : !puede('cargar')) return;
   var msg = byId('recMsg');
   var nom = String(byId('recNom').value||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'');
   var et = byId('recEtapa').value;
   if(!nom){ msg.textContent = 'Falta el nombre de la receta.'; return; }
   if(!et){ msg.textContent = 'Elegí la etapa.'; return; }
-  var rs = listarRecetas();
-  for(var i=0;i<rs.length;i++){ if(rs[i].id !== RED.id && rs[i].etapaId === et && String(rs[i].nombre).toLowerCase() === nom.toLowerCase()){ msg.textContent = 'Ya hay una receta con ese nombre en esa etapa.'; return; } }
+  var rs = RED.gen ? listarGenericas() : listarRecetas();
+  for(var i=0;i<rs.length;i++){ if(rs[i].id !== RED.id && rs[i].etapaId === et && String(rs[i].nombre).toLowerCase() === nom.toLowerCase()){ msg.textContent = 'Ya hay una receta con ese nombre en esa etapa' + (RED.gen ? '.' : ' en esta campaña.'); return; } }
   var lin = [], vistos = {};
   for(var j=0;j<RED.lineas.length;j++){
     var l = RED.lineas[j];
@@ -1238,9 +1452,25 @@ function guardarReceta(){
     vistos[l.insumoId] = 1; lin.push({ insumoId:l.insumoId, dosis:num(l.dosis) });
   }
   if(!lin.length){ msg.textContent = 'Agregá al menos un insumo con su dosis.'; return; }
+  if(RED.gen){
+    // La genérica guarda también los nombres, para encontrar el insumo y el cultivo en cada empresa.
+    var gl = [], gc = [], k;
+    for(k=0;k<lin.length;k++) gl.push({ insumoId:lin[k].insumoId, nombre:(CAT.ins[lin[k].insumoId]||{}).nombre || '', dosis:lin[k].dosis });
+    for(k=0;k<RED.cultivoIds.length;k++) gc.push({ id:RED.cultivoIds[k], nombre:nombreCultivo(RED.cultivoIds[k]) });
+    var gAnt = RED.id ? genericaPorId(RED.id) : null;
+    // Los insumos que no están en esta empresa no se pierden: quedan en la genérica tal cual.
+    if(gAnt){ for(k=0;k<(gAnt.lineas||[]).length;k++){ if(!insDeLinea(gAnt.lineas[k])) gl.push(gAnt.lineas[k]); } }
+    guardarGenericaDato({ id:RED.id || undefined, nombre:nom, etapaId:et, cultivos:gc, lineas:gl, obs:String(byId('recObs').value||'') });
+    cerrarModal('mRec'); renderTodo();
+    toast(gAnt ? 'Receta genérica actualizada' : 'Receta genérica guardada');
+    return;
+  }
   var ant = RED.id ? recetaPorId(RED.id) : null;
-  var r = { id:RED.id || undefined, nombre:nom, etapaId:et, cultivoIds:RED.cultivoIds.slice(), lineas:lin, obs:String(byId('recObs').value||'') };
-  // Si cambió la etapa, las asignaciones pasan a la etapa nueva (si ese lote no tiene otra receta ahí).
+  var r = { id:RED.id || undefined, campaniaId:(ant ? ant.campaniaId : CAMP), nombre:nom, etapaId:et, cultivoIds:RED.cultivoIds.slice(), lineas:lin, obs:String(byId('recObs').value||'') };
+  var gid = byId('recGenWrap').style.display !== 'none' ? val('recGen') : '';
+  if(gid) r.genericaId = gid;   // de qué genérica partió (solo referencia)
+  else if(ant && ant.genericaId) r.genericaId = ant.genericaId;
+  // Si cambió la etapa, las asignaciones pasan a la etapa nueva (si esa programación no tiene otra receta ahí).
   if(ant && ant.etapaId !== et){
     var ps = progEmpresa();
     for(var p=0;p<ps.length;p++){
@@ -1267,9 +1497,10 @@ function borrarReceta(id){
   });
 }
 function verReceta(id){
-  var r = recetaPorId(id); if(!r) return;
+  var r = (String(id).indexOf('gen:') === 0) ? (genericaPorId(id.slice(4)) ? genericaComoReceta(genericaPorId(id.slice(4))) : null) : recetaPorId(id);
+  if(!r) return;
   var c = calcReceta(r), et = etapaPorId(r.etapaId), ls = r.lineas || [];
-  byId('mDetTit').textContent = r.nombre;
+  byId('mDetTit').textContent = r.nombre + (r.generica ? ' · genérica de Puntal' : '');
   var h = '<div class="ct" style="text-transform:none;letter-spacing:0;font-size:12px;margin-bottom:10px">'+esc(et ? et.nombre : 'Sin etapa')+' · Aplica a: '+esc(txtAplica(r))+'</div>';
   h += '<div class="tw"><table><thead><tr><th>Insumo</th><th>Categoría</th><th class="num">Dosis/ha</th><th>Unidad</th><th>Modo de acción</th><th>Banda</th><th class="num">EIQ/ha</th><th class="num">U$S/ha</th></tr></thead><tbody>';
   for(var i=0;i<ls.length;i++){
@@ -1281,10 +1512,188 @@ function verReceta(id){
       + '<td class="num">'+(x.precio != null ? f(d*x.precio,2) : '<span class="bdg-pend">Falta precio</span>')+'</td></tr>';
   }
   h += '<tr class="row-total"><td colspan="6">Total por ha</td><td class="num">'+(c.hayEiq ? f(c.eiq,1) : '—')+'</td><td class="num">'+celdaUsd(c.usd, 2, c.faltaPrecio)+'</td></tr></tbody></table></div>';
+  if(r.faltan && r.faltan.length) h += '<div style="margin-top:10px">'+avisoFaltan(r.faltan)+'</div>';
   if(r.obs) h += '<div style="margin-top:10px;font-size:12px"><strong>Observaciones:</strong> '+esc(r.obs)+'</div>';
   byId('mDetBody').innerHTML = h;
   var tbs = byId('mDetBody').getElementsByTagName('tbody'); if(tbs.length) rayar(tbs[0]);
   abrirModal('mDet');
+}
+
+/* ---------- RECETAS GENÉRICAS (Configuración) ---------- */
+function aplicaGenCelda(g){
+  var c = g.cultivos || [];
+  if(!c.length) return '<span class="bdg bdg-gris">Todos</span>';
+  if(c.length === 1) return esc(c[0].nombre || '');
+  var n = []; for(var i=0;i<c.length;i++) n.push(c[i].nombre);
+  return '<span class="bdg bdg-cat" title="'+esc(n.join(', '))+'">'+c.length+' cultivos</span>';
+}
+function renderGenericas(){
+  var gs = listarGenericas(), tb = byId('tbGen'), pu = (!CTX || esAdminPuntal());
+  if(!gs.length){ tb.innerHTML = '<tr><td colspan="6"><div class="empty">Todavía no hay recetas genéricas.'+(pu ? ' Cargá la primera con «+ Nueva receta genérica».' : '')+'</div></td></tr>'; return; }
+  var h = '', grp = null;
+  for(var i=0;i<gs.length;i++){
+    var g = gs[i], et = etapaPorId(g.etapaId), en = et ? et.nombre : 'Sin etapa', r = genericaComoReceta(g), c = calcReceta(r);
+    if(en !== grp){ grp = en; var nG = 0; for(var q=0;q<gs.length;q++){ var e2 = etapaPorId(gs[q].etapaId); if((e2 ? e2.nombre : 'Sin etapa') === en) nG++; } h += '<tr class="sec"><td colspan="6">'+esc(en)+'<span>('+nG+')</span></td></tr>'; }
+    h += '<tr><td class="tdname"><button class="btn-link" onclick="verReceta(\'gen:'+g.id+'\')">'+esc(g.nombre)+'</button></td>'
+      + '<td>'+aplicaGenCelda(g)+'</td>'
+      + '<td class="num">'+(g.lineas||[]).length+(r.faltan.length ? ' <span class="bdg-pend" title="No están en Maestros de esta empresa: '+esc(r.faltan.join(', '))+'">'+r.faltan.length+' no están</span>' : '')+'</td>'
+      + '<td class="num">'+celdaUsd(c.usd, 2, c.faltaPrecio || r.faltan.length > 0)+'</td>'
+      + '<td class="num">'+(c.hayEiq ? f(c.eiq,1) : '<span class="muted">—</span>')+'</td>'
+      + '<td class="acc">'+(pu ? '<button class="btn-act ed" title="Editar" onclick="abrirReceta(\''+g.id+'\',\'gen\')">✎</button><button class="btn-act del" title="Eliminar" onclick="borrarGenerica(\''+g.id+'\')">×</button>' : '')+'</td></tr>';
+  }
+  tb.innerHTML = h; rayar(tb);
+}
+function borrarGenerica(id){
+  var g = genericaPorId(id); if(!g || !(!CTX || esAdminPuntal())) return;
+  confirmar('Eliminar receta genérica', '¿Eliminar «'+esc(g.nombre)+'» de las recetas genéricas?<br><br>Las recetas que ya se copiaron a las empresas no cambian.', 'Eliminar', function(){
+    borrarGenericaDato(id); renderTodo(); toast('Receta genérica eliminada');
+  });
+}
+
+/* ---------- TRAER RECETAS DE OTRA CAMPAÑA ---------- */
+var TR = { sel:{} };
+function abrirTraer(){
+  if(!CAMP){ toast('Elegí una campaña arriba'); return; }
+  var cs = listarCampanias(), h = '', def = '';
+  for(var i=0;i<cs.length;i++){
+    if(cs[i].id === CAMP) continue;
+    var n = recetasDeCampania(cs[i].id).length;
+    h += '<option value="'+esc(cs[i].id)+'"'+(n ? '' : ' disabled')+'>'+esc(cs[i].nombre || cs[i].id)+' · '+n+' receta'+(n === 1 ? '' : 's')+'</option>';
+    if(n) def = cs[i].id;   // la última campaña con recetas
+  }
+  if(!def){ toast('No hay recetas en otras campañas'); return; }
+  byId('trCamp').innerHTML = h; byId('trCamp').value = def;
+  byId('mTraerCamp').textContent = 'a la campaña ' + nombreCampania(CAMP);
+  byId('trMsg').textContent = '';
+  TR.sel = {}; renderTraer(true);
+  abrirModal('mTraer');
+}
+function renderTraer(todas){
+  var rs = recetasDeCampania(val('trCamp')), ya = {}, act = listarRecetas(), i;
+  for(i=0;i<act.length;i++) ya[act[i].etapaId + '|' + norm(act[i].nombre)] = 1;
+  rs.sort(function(a,b){ var ea = etapaPorId(a.etapaId), eb = etapaPorId(b.etapaId); return ((ea?ea.orden:99)-(eb?eb.orden:99)) || cmpTxt(a.nombre,b.nombre); });
+  if(todas === true){ TR.sel = {}; for(i=0;i<rs.length;i++){ if(!ya[rs[i].etapaId + '|' + norm(rs[i].nombre)]) TR.sel[rs[i].id] = 1; } }
+  var h = '', n = 0;
+  for(i=0;i<rs.length;i++){
+    var r = rs[i], et = etapaPorId(r.etapaId), esta = !!ya[r.etapaId + '|' + norm(r.nombre)];
+    if(TR.sel[r.id]) n++;
+    h += '<tr><td class="center"><input type="checkbox" class="chk-tot"'+(TR.sel[r.id] ? ' checked' : '')+(esta ? ' disabled' : '')+' onchange="trTog(\''+r.id+'\',this.checked)"></td>'
+      + '<td class="tdname">'+esc(r.nombre)+(esta ? ' <span class="bdg bdg-gris" title="Ya hay una receta con ese nombre en esa etapa">Ya está</span>' : '')+'</td>'
+      + '<td>'+esc(et ? et.nombre : 'Sin etapa')+'</td><td>'+aplicaCelda(r)+'</td><td class="num">'+(r.lineas||[]).length+'</td></tr>';
+  }
+  byId('tbTraer').innerHTML = h || '<tr><td colspan="5"><div class="empty">Esa campaña no tiene recetas.</div></td></tr>';
+  rayar('tbTraer');
+  byId('trCount').textContent = n + ' seleccionada' + (n === 1 ? '' : 's');
+}
+function trTog(id, on){ if(on) TR.sel[id] = 1; else delete TR.sel[id]; renderTraer(); }
+function trSelTodas(){ var hay = hayClaves(TR.sel); if(hay){ TR.sel = {}; renderTraer(); } else renderTraer(true); }
+function traerRecetas(){
+  if(!puede('cargar')) return;
+  var rs = recetasDeCampania(val('trCamp')), n = 0;
+  for(var i=0;i<rs.length;i++){
+    if(!TR.sel[rs[i].id]) continue;
+    var c = JSON.parse(JSON.stringify(rs[i])); c.id = undefined; c.campaniaId = CAMP;
+    guardarRecetaDato(c); n++;
+  }
+  if(!n){ byId('trMsg').textContent = 'Elegí al menos una receta.'; return; }
+  cerrarModal('mTraer'); poblarFiltros(); renderTodo();
+  toast('Se trajeron ' + n + ' receta' + (n === 1 ? '' : 's') + ' de la campaña ' + nombreCampania(val('trCamp')));
+}
+
+/* ---------- COMPARADOR DE RECETAS ---------- */
+var CMP = { cult:'', sel:[] };
+var ORDEN_BANDA = ['Ia','Ib','II','III','IV'];
+function recCmp(id){ if(String(id).indexOf('gen:') === 0){ var g = genericaPorId(id.slice(4)); return g ? genericaComoReceta(g) : null; } return recetaPorId(id); }
+function candidatosCmp(){
+  var out = [], rs = listarRecetas(), gs = listarGenericas(), i;
+  for(i=0;i<rs.length;i++){ if(recetaAplica(rs[i], CMP.cult)) out.push(rs[i]); }
+  for(i=0;i<gs.length;i++){ var g = genericaComoReceta(gs[i]); if(!g.sinCultivo && recetaAplica(g, CMP.cult)) out.push(g); }
+  out.sort(function(a,b){ var ea = etapaPorId(a.etapaId), eb = etapaPorId(b.etapaId); return ((ea?ea.orden:99)-(eb?eb.orden:99)) || ((a.generica?1:0)-(b.generica?1:0)) || cmpTxt(a.nombre,b.nombre); });
+  return out;
+}
+function abrirComparador(){
+  if(!CAMP){ toast('Elegí una campaña arriba'); return; }
+  var h = '<option value="">— Elegí el cultivo —</option>';
+  for(var i=0;i<CAT.taList.length;i++) h += '<option value="'+CAT.taList[i].id+'">'+esc(CAT.taList[i].nombre)+'</option>';
+  byId('cmpCult').innerHTML = h;
+  byId('cmpCult').value = val('fRecCult') || CMP.cult || '';
+  byId('mCompCamp').textContent = 'Campaña ' + nombreCampania(CAMP);
+  onCmpCult();
+  abrirModal('mComp');
+}
+function onCmpCult(){ CMP.cult = val('cmpCult'); CMP.sel = []; renderComp(); }
+function cmpTog(id){
+  var i = indexOf(CMP.sel, id);
+  if(i >= 0) CMP.sel.splice(i, 1);
+  else { if(CMP.sel.length >= 4){ toast('Se comparan hasta 4 recetas'); return; } CMP.sel.push(id); }
+  renderComp();
+}
+// Arma la comparación: filas de insumos por categoría y un resumen al pie.
+function datosComp(){
+  var recs = [], i, j;
+  for(i=0;i<CMP.sel.length;i++){ var r = recCmp(CMP.sel[i]); if(r) recs.push(r); }
+  var ins = {}, lista = [];
+  for(i=0;i<recs.length;i++){
+    var ls = recs[i].lineas || [];
+    for(j=0;j<ls.length;j++){ var x = CAT.ins[ls[j].insumoId]; if(!x) continue; if(!ins[x.id]){ ins[x.id] = { x:x, d:[] }; lista.push(ins[x.id]); } ins[x.id].d[i] = num(ls[j].dosis); }
+  }
+  lista.sort(function(a,b){ return (ordenCat(a.x.cod)-ordenCat(b.x.cod)) || cmpTxt(a.x.nombre, b.x.nombre); });
+  var res = [];
+  for(i=0;i<recs.length;i++){
+    var c = calcReceta(recs[i]), mo = {}, mos = [], banda = null, ls2 = recs[i].lineas || [];
+    for(j=0;j<ls2.length;j++){
+      var x2 = CAT.ins[ls2[j].insumoId]; if(!x2) continue;
+      if(x2.modos){ var parts = x2.modos.split(' + '); for(var k=0;k<parts.length;k++){ if(!mo[parts[k]]){ mo[parts[k]] = 1; mos.push(parts[k]); } } }
+      if(x2.banda && (banda === null || indexOf(ORDEN_BANDA, x2.banda) < indexOf(ORDEN_BANDA, banda))) banda = x2.banda;
+    }
+    var et = etapaPorId(recs[i].etapaId);
+    res.push({ r:recs[i], c:c, modos:mos.join(' · '), banda:banda, etapa:et ? et.nombre : 'Sin etapa', falta:(c.faltaPrecio || (recs[i].faltan && recs[i].faltan.length > 0)) });
+  }
+  var minU = null, minE = null;
+  for(i=0;i<res.length;i++){
+    if(!res[i].falta && (minU === null || res[i].c.usd < minU)) minU = res[i].c.usd;
+    if(res[i].c.hayEiq && (minE === null || res[i].c.eiq < minE)) minE = res[i].c.eiq;
+  }
+  return { recs:recs, ins:lista, res:res, minU:minU, minE:minE };
+}
+function renderComp(){
+  var cands = CMP.cult ? candidatosCmp() : [], h = '', i;
+  // quitar elegidas que ya no aplican
+  var ok = {}; for(i=0;i<cands.length;i++) ok[cands[i].id] = 1;
+  var sel = []; for(i=0;i<CMP.sel.length;i++){ if(ok[CMP.sel[i]]) sel.push(CMP.sel[i]); } CMP.sel = sel;
+  if(!CMP.cult) h = '<span class="muted" style="font-size:12px">Elegí el cultivo.</span>';
+  else if(!cands.length) h = '<span class="muted" style="font-size:12px">No hay recetas para este cultivo.</span>';
+  for(i=0;i<cands.length;i++){
+    var r = cands[i], on = indexOf(CMP.sel, r.id) >= 0, et = etapaPorId(r.etapaId);
+    h += '<span class="chip'+(on ? ' on' : '')+'" title="'+esc(et ? et.nombre : '')+'" onclick="cmpTog(\''+esc(r.id)+'\')">'+esc(r.nombre)+(r.generica ? ' <span class="bdg bdg-gris">Puntal</span>' : '')+'</span>';
+  }
+  byId('cmpRecs').innerHTML = h;
+  var tb = byId('tbComp'), th = byId('thComp'), cg = byId('cgComp'), n = CMP.sel.length;
+  habilitar(['expCmpX','expCmpP'], n >= 2);
+  if(n < 2){ cg.innerHTML = ''; th.innerHTML = ''; tb.innerHTML = '<tr><td><div class="empty">Elegí al menos 2 recetas para compararlas.</div></td></tr>'; return; }
+  var D = datosComp(), cols = 2 + D.recs.length;
+  var c = '<col style="width:26%"><col style="width:8%">'; for(i=0;i<D.recs.length;i++) c += '<col>'; cg.innerHTML = c;
+  var t = '<tr><th>Insumo</th><th>Unidad</th>';
+  for(i=0;i<D.recs.length;i++) t += '<th class="num col-et">'+esc(D.recs[i].nombre)+(D.recs[i].generica ? ' <span class="bdg bdg-gris">Puntal</span>' : '')+'</th>';
+  th.innerHTML = t + '</tr>';
+  var b = '', grp = null;
+  b += '<tr class="sec"><td colspan="'+cols+'">Dosis por ha</td></tr>';
+  for(var k=0;k<D.ins.length;k++){
+    var I = D.ins[k];
+    if(I.x.cod !== grp){ grp = I.x.cod; b += '<tr class="sub-grp"><td colspan="'+cols+'"><span class="bdg bdg-cat">'+esc(labelCat(grp))+'</span></td></tr>'; }
+    b += '<tr><td class="tdname"><span class="trunc" title="'+esc(I.x.nombre)+'">'+esc(I.x.nombre)+'</span></td><td>'+esc(I.x.unidad || '—')+'</td>';
+    for(i=0;i<D.recs.length;i++) b += '<td class="num col-et">'+(I.d[i] != null ? fx(I.d[i]) : '<span class="muted">—</span>')+'</td>';
+    b += '</tr>';
+  }
+  b += '<tr class="sec"><td colspan="'+cols+'">Resumen</td></tr>';
+  var fila = function(lbl, fn){ var x = '<tr><td class="tdname" colspan="2">'+lbl+'</td>'; for(var q=0;q<D.res.length;q++) x += fn(D.res[q]); return x + '</tr>'; };
+  b += fila('Etapa', function(R){ return '<td class="num col-et"><span class="trunc">'+esc(R.etapa)+'</span></td>'; });
+  b += fila('Insumos', function(R){ return '<td class="num col-et">'+((R.r.lineas||[]).length + (R.r.faltan ? R.r.faltan.length : 0))+(R.r.faltan && R.r.faltan.length ? ' <span class="bdg-pend" title="No están en Maestros de esta empresa: '+esc(R.r.faltan.join(', '))+'">'+R.r.faltan.length+' no están</span>' : '')+'</td>'; });
+  b += fila('U$S/ha', function(R){ var m = (!R.falta && D.minU !== null && Math.abs(R.c.usd - D.minU) < 1e-9 && D.res.length > 1); return '<td class="num col-et'+(m ? ' mejor' : '')+'">'+celdaUsd(R.c.usd, 2, R.falta)+'</td>'; });
+  b += fila('EIQ/ha', function(R){ var m = (R.c.hayEiq && D.minE !== null && Math.abs(R.c.eiq - D.minE) < 1e-9); return '<td class="num col-et'+(m ? ' mejor' : '')+'">'+(R.c.hayEiq ? f(R.c.eiq,1) : '<span class="muted">—</span>')+'</td>'; });
+  b += fila('Modos de acción', function(R){ return '<td class="num col-et"><span class="trunc" title="'+esc(R.modos)+'">'+(R.modos ? esc(R.modos) : '<span class="muted">—</span>')+'</span></td>'; });
+  b += fila('Banda más alta', function(R){ return '<td class="num col-et">'+bandaBadge(R.banda)+'</td>'; });
+  tb.innerHTML = b; rayar(tb);
 }
 
 /* ---------- PROGRAMACIÓN ---------- */
@@ -1318,6 +1727,8 @@ function renderProg(){
   marcarFiltros();
   var ets = listarEtapas(), ps = progFiltradas(), cargar = puede('cargar');
   habilitar(['expProgX','expProgP'], ps.length > 0);
+  byId('btnVerLotes').textContent = VER_LOTES ? 'Ocultar lotes' : 'Ver lotes';
+  byId('btnVerLotes').className = 'btn' + (VER_LOTES ? ' lim-on' : '');
   // BUILD 3: tabla de ancho fijo; las etapas se reparten el resto del ancho.
   var cg = '<col style="width:7.5%"><col style="width:8%"><col style="width:10.5%"><col style="width:5%">';
   for(var e0=0;e0<ets.length;e0++) cg += '<col>';
@@ -1340,10 +1751,10 @@ function renderProg(){
       kpi('Programaciones', f(k.base), k.nc ? (k.nc + (k.nc === 1 ? ' cultivo' : ' cultivos')) : '', 'kpi-primary')
     + kpi('Eventuales', f(k.ev), k.ev ? (k.evS + ' sumada' + (k.evS === 1 ? '' : 's') + ' al total') : 'Ocasiones especiales', '')
     + kpi('Costo del plan', usd(k.usd, 0), k.falta ? 'Incompleto: faltan precios' : 'Lo que suma al total', k.falta ? 'kpi-attention' : 'kpi-total');
-  if(!CAMP){ tb.innerHTML = '<tr><td colspan="'+cols+'"><div class="empty">Elegí una campaña arriba.</div></td></tr>'; return; }
+  if(!CAMP){ tb.innerHTML = '<tr><td colspan="'+cols+'"><div class="empty">Elegí una campaña arriba.</div></td></tr>'; renderControl(); return; }
   if(!ps.length){
     tb.innerHTML = '<tr><td colspan="'+cols+'"><div class="empty">'+(listarProg().length ? 'No hay programaciones para ese cultivo.' : 'Todavía no hay programaciones en la campaña '+esc(nombreCampania(CAMP))+'. Armá la primera con «+ Nueva programación».')+'</div></td></tr>';
-    return;
+    renderControl(); return;
   }
   var h = '', grupo = null;
   for(var j=0;j<ps.length;j++){
@@ -1366,16 +1777,114 @@ function renderProg(){
       + '<td class="num">'+(c.n && c.hayEiq ? f(c.eiqHa, 1) : '<span class="muted">—</span>')+'</td>'
       + '<td class="center">'+(p.eventual ? '<input type="checkbox" class="chk-tot" title="Sumar esta programación al total de la necesidad"'+(p.sumar ? ' checked' : '')+(cargar ? '' : ' disabled')+' onchange="togSumar(\''+p.id+'\',this.checked)">' : '<span class="muted" title="Las programaciones de la estrategia siempre suman">Sí</span>')+'</td>'
       + '<td class="acc"><span class="need-cargar"><button class="btn-act ed" title="Editar" onclick="abrirPrograma(\''+p.id+'\')">✎</button><button class="btn-act dup" title="Duplicar" onclick="duplicarPrograma(\''+p.id+'\')">⧉</button></span><button class="btn-act del need-admin" title="Eliminar" onclick="borrarPrograma(\''+p.id+'\')">×</button></td></tr>';
+    if(VER_LOTES) h += filasLotes(p, c, ets);
   }
   h += '<tr class="row-total"><td colspan="'+(5 + ets.length)+'">Total que suma al plan</td><td class="num">'+celdaUsd(k.usd, 0, k.falta)+'</td><td colspan="3"></td></tr>';
   tb.innerHTML = h; rayar(tb);
+  renderControl();
 }
 // BUILD 3: superficie en una línea; los lotes se ven en una ventana.
+/* BUILD 4: control por lote. Para cada lote del Plan de Uso de la campaña y cada etapa,
+   cuántas programaciones de la estrategia (sin eventuales) le ponen receta:
+   0 = sin receta, 1 = programado, 2 o más = doble. Los lotes con el total ajustado cuentan igual. */
+function calcControl(){
+  var fc = val('fProgCult'), ps = listarProg(), ets = listarEtapas(), cob = {}, enProg = {}, i, j, k;
+  for(i=0;i<ps.length;i++){
+    var p = ps[i]; if(p.eventual) continue;
+    var ids = p.actIds || [];
+    for(j=0;j<ids.length;j++){
+      enProg[ids[j]] = (enProg[ids[j]] || 0) + 1;
+      for(k in p.etapas){ if(!p.etapas.hasOwnProperty(k) || !p.etapas[k]) continue; var key = ids[j] + '|' + k; (cob[key] || (cob[key] = [])).push(p); }
+    }
+  }
+  var acts = [];
+  for(i=0;i<CAT.acts.length;i++){ if(!fc || CAT.acts[i].taId === fc) acts.push(CAT.acts[i]); }
+  acts.sort(function(a,b){ return cmpTxt(a.cultivo,b.cultivo) || cmpTxt(a.campo,b.campo) || cmpTxt(a.lote,b.lote); });
+  var porEt = [], res = { n:acts.length, ha:0, prog:0, sin:0, haSin:0, dobles:0 };
+  for(j=0;j<ets.length;j++) porEt.push({ et:ets[j], con:0, haCon:0, sin:0, haSin:0, dob:0 });
+  var filas = [];
+  for(i=0;i<acts.length;i++){
+    var a = acts[i], fila = { a:a, celdas:[], prog:!!enProg[a.id], doble:false };
+    res.ha += a.ha; if(fila.prog) res.prog++; else { res.sin++; res.haSin += a.ha; }
+    for(j=0;j<ets.length;j++){
+      var lst = cob[a.id + '|' + ets[j].id] || [];
+      fila.celdas.push(lst);
+      if(lst.length){ porEt[j].con++; porEt[j].haCon += a.ha; } else { porEt[j].sin++; porEt[j].haSin += a.ha; }
+      if(lst.length > 1){ porEt[j].dob++; fila.doble = true; }
+    }
+    if(fila.doble) res.dobles++;
+    filas.push(fila);
+  }
+  return { ets:ets, filas:filas, porEt:porEt, res:res };
+}
+function renderControl(){
+  var card = byId('ctlCard'); if(!card) return;
+  byId('btnCtl').textContent = VER_CTL ? 'Ocultar' : 'Ver control';
+  byId('ctlBody').style.display = VER_CTL ? '' : 'none';
+  byId('fCtlVer').style.display = VER_CTL ? '' : 'none';
+  if(!VER_CTL) return;
+  var fv = val('fCtlVer'); byId('fCtlVer').className = fv ? 'f-on' : '';
+  if(!CAMP || !CAT.acts.length){ byId('ctlRes').innerHTML = ''; byId('tbCtlEt').innerHTML = ''; byId('cgCtl').innerHTML = ''; byId('thCtl').innerHTML = ''; byId('tbCtl').innerHTML = '<tr><td><div class="empty">No hay lotes en el Plan de Uso de la campaña.</div></td></tr>'; return; }
+  var C = calcControl(), R = C.res, i, j;
+  byId('ctlRes').innerHTML = '<span>Lotes del plan: <strong>'+R.n+'</strong> · '+f(R.ha,1)+' ha</span>'
+    + '<span>Programados: <strong>'+R.prog+'</strong></span>'
+    + '<span>Sin programar: <strong>'+R.sin+'</strong>'+(R.sin ? ' · '+f(R.haSin,1)+' ha <span class="bdg-pend">Pendiente</span>' : '')+'</span>'
+    + '<span>Con dobles: <strong>'+R.dobles+'</strong>'+(R.dobles ? ' <span class="bdg-pend">Revisar</span>' : '')+'</span>';
+  var h = '';
+  for(j=0;j<C.porEt.length;j++){
+    var E = C.porEt[j];
+    h += '<tr><td class="tdname">'+esc(E.et.nombre)+'</td><td class="num">'+E.con+'</td><td class="num">'+f(E.haCon,1)+'</td><td class="num">'+(E.sin ? E.sin : '<span class="muted">—</span>')+'</td><td class="num">'+(E.sin ? f(E.haSin,1) : '<span class="muted">—</span>')+'</td>'
+      + '<td class="num">'+(E.dob ? E.dob + ' <span class="bdg-pend">Doble</span>' : '<span class="muted">—</span>')+'</td></tr>';
+  }
+  byId('tbCtlEt').innerHTML = h; rayar('tbCtlEt');
+  var cg = '<col style="width:10%"><col style="width:10%"><col style="width:6%">';
+  for(j=0;j<C.ets.length;j++) cg += '<col>';
+  byId('cgCtl').innerHTML = cg + '<col style="width:11%">';
+  var th = '<tr><th>Campo</th><th>Lote</th><th class="num">Ha</th>';
+  for(j=0;j<C.ets.length;j++) th += '<th class="col-et">'+esc(C.ets[j].nombre)+'</th>';
+  byId('thCtl').innerHTML = th + '<th>Estado</th></tr>';
+  var cols = 4 + C.ets.length, b = '', grp = null, n = 0;
+  for(i=0;i<C.filas.length;i++){
+    var F = C.filas[i];
+    if(fv === 'sin' && F.prog) continue;
+    if(fv === 'doble' && !F.doble) continue;
+    if(F.a.cultivo !== grp){ grp = F.a.cultivo; b += '<tr class="sec"><td colspan="'+cols+'">'+esc(grp)+'</td></tr>'; }
+    n++;
+    b += '<tr><td><span class="trunc">'+esc(F.a.campo)+'</span></td><td class="tdname"><span class="trunc" title="'+esc(F.a.ambiente || '')+'">'+esc(F.a.lote)+(F.a.seg ? ' (2º)' : '')+'</span></td><td class="num">'+f(F.a.ha,1)+'</td>';
+    for(j=0;j<F.celdas.length;j++){
+      var L = F.celdas[j];
+      if(!L.length) b += '<td class="col-et"><span class="muted">—</span></td>';
+      else if(L.length === 1){ var r = recetaPorId(L[0].etapas[C.ets[j].id]); b += '<td class="col-et"><span class="trunc" title="'+esc(r ? r.nombre : '')+'">'+(r ? esc(r.nombre) : '<span class="ok">✓</span>')+'</span></td>'; }
+      else { var nm = []; for(var q=0;q<L.length;q++){ var rq = recetaPorId(L[q].etapas[C.ets[j].id]); nm.push((rq ? rq.nombre : '') + ' (' + (nombreCultivo(L[q].taId) + (L[q].nombre ? ' · ' + L[q].nombre : '')) + ')'); } b += '<td class="col-et"><span class="bdg-pend" title="'+esc(nm.join(' / '))+'">Doble ×'+L.length+'</span></td>'; }
+    }
+    b += '<td>'+(!F.prog ? '<span class="bdg-pend">Sin programar</span>' : (F.doble ? '<span class="bdg-pend">Doble</span>' : '<span class="ok">✓</span>'))+'</td></tr>';
+  }
+  byId('tbCtl').innerHTML = n ? b : '<tr><td colspan="'+cols+'"><div class="empty">'+(fv === 'sin' ? 'No hay lotes sin programar.' : (fv === 'doble' ? 'No hay lotes con dobles.' : 'No hay lotes.'))+'</div></td></tr>';
+  rayar('tbCtl');
+}
+// BUILD 4: con «Ver lotes», una fila por lote debajo de cada programación.
+var VER_LOTES = false, VER_CTL = true;
+function filasLotes(p, c, ets){
+  var ls = lotesDe(p).slice(), o = origenProg(p), h = '';
+  if(!ls.length) return '';
+  ls.sort(function(a,b){ return cmpTxt(a.campo,b.campo) || cmpTxt(a.lote,b.lote); });
+  for(var i=0;i<ls.length;i++){
+    var a = ls[i], ha = haLote(p, a), gris = (o === 'ajustado');
+    h += '<tr class="lote-row"><td></td><td><span class="trunc">'+esc(a.campo)+'</span></td>'
+      + '<td class="lr-lote"><span class="trunc" title="'+esc(a.lote + (a.ambiente ? ' · ' + a.ambiente : ''))+'">'+esc(a.lote)+(a.seg ? ' (2º)' : '')+(a.ambiente ? ' <span class="muted">· '+esc(a.ambiente)+'</span>' : '')+'</span></td>'
+      + '<td class="num'+(gris ? ' gris' : '')+'" title="'+(gris ? 'Con el total ajustado, las ha por lote no se usan' : '')+'">'+f(ha,1)+'</td>';
+    for(var e=0;e<ets.length;e++) h += '<td class="col-et center">'+(p.etapas && p.etapas[ets[e].id] ? '<span class="ok">✓</span>' : '')+'</td>';
+    h += '<td class="col-et"></td><td class="num'+(gris ? ' gris' : '')+'">'+(c.n && !gris && !(c.faltaPrecio && !(c.usdHa > 0)) ? f(c.usdHa * ha, 0) : '')+'</td><td></td><td></td><td></td></tr>';
+  }
+  return h;
+}
+function togVerLotes(){ VER_LOTES = !VER_LOTES; var ui = lsGet(LS_UI, {}); ui.verLotes = VER_LOTES; lsSet(LS_UI, ui); renderProg(); }
+function togControl(){ VER_CTL = !VER_CTL; var ui = lsGet(LS_UI, {}); ui.verCtl = VER_CTL; lsSet(LS_UI, ui); renderControl(); }
 function supCelda(p){
   var o = origenProg(p);
-  if(o === 'mano') return '<span class="bdg bdg-gris">A mano</span>';
+  if(o === 'mano') return p.eventual ? '<span class="bdg bdg-gris" title="Eventual: ha del cultivo, no va a lotes">Del cultivo</span>' : '<span class="bdg bdg-gris">A mano</span>';
   var hp = haPlan(p), n = hp.n;
-  var lbl = (o === 'ajustado' ? 'Ajustado' : 'Plan de Uso') + ' · ' + n + ' lote' + (n === 1 ? '' : 's');
+  var lbl = (o === 'ajustado' ? 'Ajustado' : 'Plan de Uso') + ' · ' + n + ' lote' + (n === 1 ? '' : 's') + ((o === 'plan' && hayHaEditadas(p)) ? ' ✎' : '');
   return '<button class="bdg bdg-btn '+(o === 'ajustado' ? 'bdg-mano' : 'bdg-cat')+'" title="Ver los lotes" onclick="verLotes(\''+p.id+'\')">'+lbl+'</button>'
     + (hp.falt ? ' <span class="bdg-pend" title="Lotes que ya no tienen este cultivo en el Plan de Uso de la campaña: no se cuentan">'+hp.falt+' fuera del plan</span>' : '');
 }
@@ -1384,10 +1893,11 @@ function verLotes(id){
   var ls = lotesDe(p).slice(), hp = haPlan(p), o = origenProg(p);
   ls.sort(function(a,b){ return cmpTxt(a.campo,b.campo) || cmpTxt(a.lote,b.lote); });
   byId('mLotesTit').textContent = (nombreCultivo(p.taId) || 'Programación') + (p.nombre ? ' · ' + p.nombre : '') + ' — lotes';
-  var h = '<div class="tw"><table><thead><tr><th>Campo</th><th>Lote</th><th>Ambiente</th><th class="num">Ha</th></tr></thead><tbody>';
-  for(var i=0;i<ls.length;i++) h += '<tr><td>'+esc(ls[i].campo)+'</td><td class="tdname">'+esc(ls[i].lote)+(ls[i].seg ? ' <span class="bdg bdg-seg">2º</span>' : '')+'</td><td>'+(ls[i].ambiente ? esc(ls[i].ambiente) : '<span class="muted">—</span>')+'</td><td class="num">'+f(ls[i].ha,1)+'</td></tr>';
-  h += '<tr class="row-total"><td colspan="3">Suma de los lotes</td><td class="num">'+f(hp.ha,1)+'</td></tr>';
-  if(o === 'ajustado') h += '<tr class="row-total"><td colspan="3">Ha de la programación (total ajustado)</td><td class="num">'+f(num(p.ha),1)+'</td></tr>';
+  var h = '<div class="tw"><table><thead><tr><th>Campo</th><th>Lote</th><th>Ambiente</th><th class="num">Ha del plan</th><th class="num">Ha</th></tr></thead><tbody>';
+  for(var i=0;i<ls.length;i++){ var hl = haLote(p, ls[i]), edl = Math.abs(hl - ls[i].ha) > 0.0001;
+    h += '<tr><td>'+esc(ls[i].campo)+'</td><td class="tdname">'+esc(ls[i].lote)+(ls[i].seg ? ' <span class="bdg bdg-seg">2º</span>' : '')+'</td><td>'+(ls[i].ambiente ? esc(ls[i].ambiente) : '<span class="muted">—</span>')+'</td><td class="num muted">'+f(ls[i].ha,1)+'</td><td class="num'+(o === 'ajustado' ? ' gris' : '')+'">'+(edl ? '<strong>'+f(hl,1)+'</strong>' : f(hl,1))+'</td></tr>'; }
+  h += '<tr class="row-total"><td colspan="4">Suma de los lotes</td><td class="num">'+f(hp.ha,1)+'</td></tr>';
+  if(o === 'ajustado') h += '<tr class="row-total"><td colspan="4">Ha de la programación (total ajustado)</td><td class="num">'+f(num(p.ha),1)+'</td></tr>';
   h += '</tbody></table></div>';
   if(hp.falt) h += '<div class="banner-warn" style="margin-top:10px">'+hp.falt+' lote'+(hp.falt === 1 ? '' : 's')+' ya no tiene'+(hp.falt === 1 ? '' : 'n')+' este cultivo en el Plan de Uso de la campaña y no se cuenta'+(hp.falt === 1 ? '' : 'n')+'.</div>';
   byId('mLotesBody').innerHTML = h;
@@ -1423,7 +1933,7 @@ function hayClaves(o){ for(var k in o){ if(o.hasOwnProperty(k)) return true; } r
 function abrirPrograma(id){
   if(!CAMP){ toast('Elegí una campaña arriba'); return; }
   var p = id ? progPorId(id) : null;
-  PG = { id:(p ? p.id : null), sel:{}, haEditada:false, fCampos:{}, fAmbs:{} };
+  PG = { id:(p ? p.id : null), sel:{}, haLot:{}, haEditada:false, fCampos:{}, fAmbs:{} };
   byId('mProgTit').textContent = p ? 'Editar programación' : 'Nueva programación';
   byId('mProgCamp').textContent = 'Campaña ' + nombreCampania(CAMP);
   var pre = p ? p.taId : val('fProgCult'), h = '<option value="">— Elegí el cultivo —</option>';
@@ -1440,6 +1950,7 @@ function abrirPrograma(id){
   if(p){
     var o = origenProg(p), ids = p.actIds || [];
     for(var j=0;j<ids.length;j++){ if(CAT.actsById[ids[j]]) PG.sel[ids[j]] = 1; }
+    var hl = p.haLotes || {}; for(var kk in hl){ if(hl.hasOwnProperty(kk) && PG.sel[kk]) PG.haLot[kk] = num(hl[kk]); }
     PG.haEditada = (o !== 'plan');
     byId('pgHa').value = (o === 'plan') ? r2(haPlan(p).ha) : (p.ha != null ? p.ha : '');
   } else {
@@ -1451,12 +1962,17 @@ function abrirPrograma(id){
 }
 function iniciarCultivo(){
   var ta = byId('pgCult').value, acts = ta ? actsDeCultivo(ta) : [];
-  PG.sel = {}; PG.haEditada = false; PG.fCampos = {}; PG.fAmbs = {};
+  PG.sel = {}; PG.haLot = {}; PG.haEditada = false; PG.fCampos = {}; PG.fAmbs = {};
   for(var i=0;i<acts.length;i++) PG.sel[acts[i].id] = 1;
   byId('pgHa').value = '';
 }
 function onPgCult(){ var et = leerEtapasPg(); iniciarCultivo(); renderPgLotes(); renderPgEtapas(et); byId('pgMsg').textContent = ''; }
-function onPgEvent(){ var on = byId('pgEvent').checked; byId('pgSumarWrap').style.display = on ? '' : 'none'; }
+function esEventualPg(){ return byId('pgEvent').checked; }
+// BUILD 4: una eventual es ha de un cultivo, sin lotes.
+function onPgEvent(){
+  var on = esEventualPg(); byId('pgSumarWrap').style.display = on ? '' : 'none';
+  if(PG){ if(on){ PG.haEditada = true; } else if(byId('pgCult').value && actsDeCultivo(byId('pgCult').value).length){ PG.haEditada = false; } renderPgLotes(); }
+}
 // Lotes del cultivo visibles con los campos y ambientes marcados (ninguno marcado = todos).
 function pgCandidatos(){
   var ta = byId('pgCult').value, acts = ta ? actsDeCultivo(ta) : [], out = [];
@@ -1482,15 +1998,16 @@ function chipsFiltro(tipo, lista, sel){
   for(var i=0;i<lista.length;i++) h += '<span class="chip'+(sel[lista[i][0]] ? ' on' : '')+'" onclick="pgTogFiltro(\''+tipo+'\',\''+esc(lista[i][0])+'\')">'+esc(lista[i][1])+'</span>';
   return h;
 }
+function haLotePg(a){ return (PG.haLot[a.id] != null && PG.haLot[a.id] !== '') ? num(PG.haLot[a.id]) : a.ha; }
 function sumaSel(){
   var t = 0, n = 0, ta = byId('pgCult').value;
-  for(var k in PG.sel){ if(!PG.sel.hasOwnProperty(k)) continue; var a = CAT.actsById[k]; if(a && a.taId === ta){ t += a.ha; n++; } }
+  for(var k in PG.sel){ if(!PG.sel.hasOwnProperty(k)) continue; var a = CAT.actsById[k]; if(a && a.taId === ta){ t += haLotePg(a); n++; } }
   return { ha:t, n:n };
 }
 function renderPgLotes(){
-  var ta = byId('pgCult').value, acts = ta ? actsDeCultivo(ta) : [], wrap = byId('pgLotes');
-  byId('pgPlanWrap').style.display = acts.length ? '' : 'none';
-  if(acts.length){
+  var ta = byId('pgCult').value, acts = ta ? actsDeCultivo(ta) : [], wrap = byId('pgLotes'), ev = esEventualPg();
+  byId('pgPlanWrap').style.display = (acts.length && !ev) ? '' : 'none';
+  if(acts.length && !ev){
     // campos y ambientes donde está el cultivo
     var vc = {}, va = {}, lc = [], la = [], i;
     for(i=0;i<acts.length;i++){
@@ -1503,38 +2020,53 @@ function renderPgLotes(){
     byId('pgAmbs').innerHTML = chipsFiltro('a', la, PG.fAmbs);
     byId('pgAmbs').parentNode.style.display = (la.length > 1 || (la.length === 1 && la[0][0])) ? '' : 'none';
     var cand = pgCandidatos();
-    if(!cand.length){ wrap.innerHTML = '<span class="muted" style="font-size:12px;padding:4px">No hay lotes con esos campos y ambientes.</span>'; byId('pgTodos').style.display = 'none'; }
+    if(!cand.length){ wrap.innerHTML = '<tr><td colspan="6"><span class="muted" style="font-size:12px">No hay lotes con esos campos y ambientes.</span></td></tr>'; byId('pgTodos').style.display = 'none'; }
     else {
-      var h = '', nSel = 0;
+      // BUILD 4: tabla de lotes; las ha de cada lote se pueden cambiar. Con el total ajustado quedan en gris.
+      var h = '', nSel = 0, gris = PG.haEditada;
       for(i=0;i<cand.length;i++){
-        var a = cand[i], on = !!PG.sel[a.id]; if(on) nSel++;
-        h += '<label class="lote-chk'+(on ? ' sel' : '')+'"><input type="checkbox"'+(on ? ' checked' : '')+' onchange="pgTog(\''+a.id+'\',this.checked)"> <strong>'+esc(a.lote)+'</strong>'
-          + ' <span class="lc-m">'+esc(a.campo)+(a.ambiente ? ' · '+esc(a.ambiente) : '')+' · '+f(a.ha,1)+' ha'+(a.seg ? ' · 2º' : '')+'</span></label>';
+        var a = cand[i], on = !!PG.sel[a.id], ed = (PG.haLot[a.id] != null && PG.haLot[a.id] !== ''); if(on) nSel++;
+        h += '<tr class="'+(on ? '' : 'lote-off')+'"><td class="center"><input type="checkbox" class="chk-tot"'+(on ? ' checked' : '')+' onchange="pgTog(\''+a.id+'\',this.checked)"></td>'
+          + '<td>'+esc(a.campo)+'</td><td class="tdname">'+esc(a.lote)+(a.seg ? ' <span class="bdg bdg-seg">2º</span>' : '')+'</td><td>'+(a.ambiente ? esc(a.ambiente) : '<span class="muted">—</span>')+'</td>'
+          + '<td class="num muted">'+f(a.ha,1)+'</td>'
+          + '<td class="num"><input type="number" min="0" step="0.1" class="'+(ed ? 'ha-ed' : '')+'" value="'+(on ? r2(haLotePg(a)) : '')+'"'+((on && !gris) ? '' : ' disabled')+' oninput="pgHaLote(\''+a.id+'\',this)" title="'+(gris ? 'Con el total ajustado, las ha por lote no se usan' : 'Ha de este lote en la programación')+'"></td></tr>';
       }
       wrap.innerHTML = h;
       var b = byId('pgTodos'); b.style.display = ''; b.textContent = (nSel === cand.length) ? 'Quitar todos' : 'Seleccionar todos';
     }
-    var s = sumaSel();
-    byId('pgCount').textContent = s.n + ' lote' + (s.n === 1 ? '' : 's') + ' tildado' + (s.n === 1 ? '' : 's') + ' · ' + f(s.ha,1) + ' ha';
-    if(!PG.haEditada) byId('pgHa').value = s.n ? r2(s.ha) : '';
+    pintarSumaPg();
   }
   pintarHintHa();
+}
+function pintarSumaPg(){
+  var s = sumaSel();
+  byId('pgCount').textContent = s.n + ' lote' + (s.n === 1 ? '' : 's') + ' tildado' + (s.n === 1 ? '' : 's') + ' · ' + f(s.ha,1) + ' ha';
+  if(!PG.haEditada) byId('pgHa').value = s.n ? r2(s.ha) : '';
+}
+// Cambia las ha de un lote sin redibujar la tabla (para no perder el foco).
+function pgHaLote(id, el){
+  var a = CAT.actsById[id]; if(!a) return;
+  var v = el.value;
+  if(v === '' || Math.abs(num(v) - a.ha) < 0.0001){ delete PG.haLot[id]; el.className = ''; }
+  else { PG.haLot[id] = num(v); el.className = 'ha-ed'; }
+  pintarSumaPg(); pintarHintHa();
 }
 function pintarHintHa(){
   var hint = byId('pgHaHint'), ta = byId('pgCult').value;
   if(!ta){ hint.innerHTML = ''; return; }
+  if(esEventualPg()){ hint.innerHTML = 'Eventual: ha del cultivo, no va a lotes.'; return; }
   if(!actsDeCultivo(ta).length){ hint.innerHTML = 'Este cultivo no está en el Plan de Uso de la campaña: cargá las ha.'; return; }
   var s = sumaSel();
   if(!s.n){ hint.innerHTML = 'Sin lotes tildados: las ha van a mano. <button class="btn-link" type="button" onclick="volverSuma()">↺ Volver a la del plan</button>'; return; }
   hint.innerHTML = PG.haEditada
-    ? '<span class="bdg bdg-mano">Total ajustado</span> · la del plan es '+f(s.ha,1)+' ha. <button class="btn-link" type="button" onclick="volverSuma()">↺ Volver a la del plan</button>'
-    : 'Ha del Plan de Uso (suma de los lotes tildados). Se pueden cambiar.';
+    ? '<span class="bdg bdg-mano">Total ajustado</span> · las ha por lote quedan en gris; la suma de los lotes es '+f(s.ha,1)+' ha. <button class="btn-link" type="button" onclick="volverSuma()">↺ Volver a la del plan</button>'
+    : 'Suma de las ha de los lotes tildados. Se puede cambiar el total.';
 }
 function onPgHa(){
-  var ta = byId('pgCult').value; if(!ta || !actsDeCultivo(ta).length) return;
-  var v = byId('pgHa').value, s = sumaSel();
+  var ta = byId('pgCult').value; if(!ta || !actsDeCultivo(ta).length || esEventualPg()) return;
+  var v = byId('pgHa').value, s = sumaSel(), antes = PG.haEditada;
   PG.haEditada = (v !== '' && Math.abs(num(v) - r2(s.ha)) > 0.0001);
-  pintarHintHa();
+  if(antes !== PG.haEditada) renderPgLotes(); else pintarHintHa();
 }
 // Vuelve a las ha del plan; si no había lotes tildados, tilda todos los del cultivo.
 function volverSuma(){
@@ -1576,7 +2108,10 @@ function guardarPrograma(){
   if(!nEt){ msg.textContent = 'Elegí al menos una receta.'; return; }
   var p = PG.id ? progPorId(PG.id) : null;
   var reg = p || { id:undefined, campaniaId:CAMP };
-  var ids = []; for(var a in PG.sel){ if(PG.sel.hasOwnProperty(a) && CAT.actsById[a] && CAT.actsById[a].taId === ta) ids.push(a); }
+  var ids = [];
+  if(!esEventualPg()){ for(var a in PG.sel){ if(PG.sel.hasOwnProperty(a) && CAT.actsById[a] && CAT.actsById[a].taId === ta) ids.push(a); } }
+  reg.haLotes = {};
+  for(var q=0;q<ids.length;q++){ if(PG.haLot[ids[q]] != null && PG.haLot[ids[q]] !== '') reg.haLotes[ids[q]] = num(PG.haLot[ids[q]]); }
   if(ids.length){
     if(PG.haEditada){
       var v = num(byId('pgHa').value); if(!(v > 0)){ msg.textContent = 'Las ha tienen que ser mayores a 0.'; return; }
@@ -1707,7 +2242,7 @@ function cambiarStock(id, v){
 }
 
 /* ---------- CONFIGURACIÓN ---------- */
-function renderCfg(){ if(CFG === 'precios') renderPrecios(); else renderEtapas(); }
+function renderCfg(){ if(CFG === 'precios') renderPrecios(); else if(CFG === 'genericas') renderGenericas(); else renderEtapas(); }
 function renderEtapas(){
   var ets = listarEtapas(), rs = listarRecetas(), cnt = {}, adm = puede('administrar');
   for(var i=0;i<rs.length;i++) cnt[rs[i].etapaId] = (cnt[rs[i].etapaId]||0) + 1;
@@ -1821,6 +2356,7 @@ function xlsxConLogo(D, cab, nombre){
       if(F.tipo === 'grp'){ font = { bold:true, color:{ argb:VERDE } }; par = false; }
       else if(F.tipo === 'sub'){ font = { bold:true }; fill = SUB; }
       else if(F.tipo === 'tot'){ font = { bold:true, color:{ argb:'FFFFFFFF' } }; fill = VERDE; }
+      else if(F.tipo === 'lot'){ font = { size:9, color:{ argb:'FF6E6E6E' } }; }
       else { if(par) fill = FONDO; par = !par; }
       for(c=0;c<S.cols.length;c++){
         var cell = row.getCell(c+1), v = F.v[c];
@@ -1899,11 +2435,57 @@ function datosExport(vista){
       v.push(p.eventual ? (p.sumar ? 'Sí' : 'No') : 'Sí');
       if(cuentaEnTotal(p)) tU += c2.usd;
       S2.filas.push({ tipo:'det', v:v });
+      if(VER_LOTES){
+        var lsx = lotesDe(p).slice(), ox = origenProg(p);
+        lsx.sort(function(a,b){ return cmpTxt(a.campo,b.campo) || cmpTxt(a.lote,b.lote); });
+        for(var lx=0;lx<lsx.length;lx++){
+          var vl = ['', '   ' + lsx[lx].campo, '   ' + lsx[lx].lote + (lsx[lx].seg ? ' (2º)' : '') + (ox === 'ajustado' ? ' (no se usa: total ajustado)' : ''), r2(haLote(p, lsx[lx]))];
+          for(j=0;j<ets.length;j++) vl.push(p.etapas && p.etapas[ets[j].id] ? 'Sí' : '');
+          vl.push(''); vl.push(''); vl.push('');
+          S2.filas.push({ tipo:'lot', v:vl });
+        }
+      }
     }
     var vt = ['Total que suma al plan']; for(j=1;j<cols.length;j++) vt.push('');
     vt[cols.length-2] = Math.round(tU);
     S2.filas.push({ tipo:'tot', v:vt });
     D.secciones.push(S2);
+    // Control por lote
+    if(CAT.acts.length){
+      var CC = calcControl(), cc = [{t:'Cultivo',w:22},{t:'Campo',w:20},{t:'Lote',w:24},{t:'Ha',r:1,w:13,d:1}];
+      for(i=0;i<CC.ets.length;i++) cc.push({ t:CC.ets[i].nombre, w:wEt, ns:1 });
+      cc.push({ t:'Estado', w:24 });
+      var S5 = { nombre:'Control por lote', cols:cc, filas:[] }, gC = null;
+      for(i=0;i<CC.filas.length;i++){
+        var F = CC.filas[i];
+        if(F.a.cultivo !== gC){ gC = F.a.cultivo; var vg2 = [gC]; for(j=1;j<cc.length;j++) vg2.push(''); S5.filas.push({ tipo:'grp', v:vg2 }); }
+        var vc = ['', F.a.campo, F.a.lote + (F.a.seg ? ' (2º)' : ''), r2(F.a.ha)];
+        for(j=0;j<F.celdas.length;j++){ var L = F.celdas[j]; if(!L.length) vc.push(''); else if(L.length === 1){ var rr2 = recetaPorId(L[0].etapas[CC.ets[j].id]); vc.push(rr2 ? rr2.nombre : 'Sí'); } else vc.push('Doble x' + L.length); }
+        vc.push(!F.prog ? 'Sin programar' : (F.doble ? 'Doble' : 'OK'));
+        S5.filas.push({ tipo:'det', v:vc });
+      }
+      D.secciones.push(S5);
+    }
+  } else if(vista === 'comp'){
+    D.titulo = 'Comparación de recetas';
+    D.filtros = 'Cultivo: ' + (nombreCultivo(CMP.cult) || '—');
+    var DC = datosComp(), ccp = [{t:'Insumo',w:60},{t:'Unidad',w:16}];
+    for(i=0;i<DC.recs.length;i++) ccp.push({ t:DC.recs[i].nombre + (DC.recs[i].generica ? ' (Puntal)' : ''), r:1, w:40, d:'v' });
+    var S6 = { nombre:'Comparación', cols:ccp, filas:[] }, gI = null, vv;
+    for(i=0;i<DC.ins.length;i++){
+      var II = DC.ins[i];
+      if(II.x.cod !== gI){ gI = II.x.cod; vv = [labelCat(gI)]; for(j=1;j<ccp.length;j++) vv.push(''); S6.filas.push({ tipo:'grp', v:vv }); }
+      vv = [II.x.nombre, II.x.unidad]; for(j=0;j<DC.recs.length;j++) vv.push(II.d[j] != null ? r2(II.d[j]) : ''); S6.filas.push({ tipo:'det', v:vv });
+    }
+    vv = ['Resumen']; for(j=1;j<ccp.length;j++) vv.push(''); S6.filas.push({ tipo:'grp', v:vv });
+    var filaR = function(lbl, fn){ var x = [lbl, '']; for(var q=0;q<DC.res.length;q++) x.push(fn(DC.res[q])); S6.filas.push({ tipo:'sub', v:x }); };
+    filaR('Etapa', function(R){ return R.etapa; });
+    filaR('Insumos', function(R){ return String((R.r.lineas||[]).length + (R.r.faltan ? R.r.faltan.length : 0)) + (R.r.faltan && R.r.faltan.length ? ' (' + R.r.faltan.length + ' no están)' : ''); });
+    filaR('U$S/ha', function(R){ return R.falta ? (R.c.usd > 0 ? f(R.c.usd,2) + ' (incompleto)' : 'Falta precio') : f(R.c.usd,2); });
+    filaR('EIQ/ha', function(R){ return R.c.hayEiq ? f(R.c.eiq,1) : ''; });
+    filaR('Modos de acción', function(R){ return R.modos; });
+    filaR('Banda más alta', function(R){ return R.banda || ''; });
+    D.secciones.push(S6);
   } else {
     D.titulo = 'Necesidad de fitosanitarios';
     D.filtros = txtFiltros([['fNecCult','Cultivo'],['fNecEtapa','Etapa']]);
@@ -1989,9 +2571,9 @@ function armarPdf(D, cab){
       if(y+alto > H-M-6){ doc.addPage(); y = M; enc(); }
       if(F.tipo === 'grp'){ doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(VERDE[0],VERDE[1],VERDE[2]); doc.text(pdfTxt(F.v[0]), M+1.5, y+4.3); y += alto; par = false; continue; }
       if(F.tipo === 'sub' || F.tipo === 'tot'){ var fc = F.tipo === 'tot' ? VERDE : SUB; doc.setFillColor(fc[0],fc[1],fc[2]); doc.rect(M, y, W-2*M, alto, 'F'); }
-      else { if(par){ doc.setFillColor(FONDO[0],FONDO[1],FONDO[2]); doc.rect(M, y, W-2*M, alto, 'F'); } par = !par; }
-      doc.setFont('helvetica', F.tipo === 'det' ? 'normal' : 'bold'); doc.setFontSize(7.5);
-      if(F.tipo === 'tot') doc.setTextColor(255,255,255); else doc.setTextColor(30,30,30);
+      else if(F.tipo !== 'lot'){ if(par){ doc.setFillColor(FONDO[0],FONDO[1],FONDO[2]); doc.rect(M, y, W-2*M, alto, 'F'); } par = !par; }
+      doc.setFont('helvetica', (F.tipo === 'det' || F.tipo === 'lot') ? 'normal' : 'bold'); doc.setFontSize(F.tipo === 'lot' ? 6.8 : 7.5);
+      if(F.tipo === 'tot') doc.setTextColor(255,255,255); else if(F.tipo === 'lot') doc.setTextColor(GRIS[0],GRIS[1],GRIS[2]); else doc.setTextColor(30,30,30);
       for(var k2=0;k2<cols.length;k2++){
         var wc = cols[k2].w*esc2;
         if(!cols[k2].r && !cols[k2].ns){ for(var k3=k2+1;k3<cols.length && !cols[k3].r && !cols[k3].ns && (F.v[k3]==null || F.v[k3]==='');k3++) wc += cols[k3].w*esc2; }
@@ -2029,8 +2611,11 @@ function arrancar(){
       CTX = ctx; EMP = ctx.empresaActivaId;
       var m = migrarDatosViejos();
       migrarProgV2();
-      poblarEmpresas(); poblarCampanias(); cargarCatalogos(); aplicarPermisos(); poblarFiltros();
-      limpiarAsignaciones();
+      poblarEmpresas(); poblarCampanias();
+      var ui = lsGet(LS_UI, {}); VER_LOTES = !!ui.verLotes; VER_CTL = ui.verCtl !== false;
+      migrarRecetasV3();
+      cargarCatalogos(); aplicarPermisos(); poblarFiltros();
+      limpiarAsignaciones(); normalizarEventuales();
       renderTodo(); ajustarStickies();
       // Generadores de PDF y Excel en segundo plano, para que la descarga salga en el mismo clic.
       cargarScript(JSPDF_URL, function(){ return !!(window.jspdf && window.jspdf.jsPDF); }, function(){});
