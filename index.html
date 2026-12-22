@@ -370,6 +370,18 @@ table, .num, .cnt, input[type=number]{font-variant-numeric:tabular-nums}
           <span class="t-desc">Lluvia, napa y adversidades por pluviómetro, contra el histórico.</span>
         </a>
 
+        <!-- Cosecha y Stock de Granos: SIN data-tool hasta que pa-core tenga el id
+             'cosecha_granos' en HERRAMIENTAS_PROPIAS (handoff Mariana). Con data-tool
+             y sin el id, PA.can la ocultaría para todos, incluso admin.
+             Cuando esté el alta: agregar data-tool="cosecha_granos". -->
+        <a class="tool" href="cosecha_stock_granos.html" title="Registro de cosecha y traslados por carta de porte, silos bolsa, descargas en destinos de terceros, contratos y entregas, con stock y existencias por grano: físico, comprometido, reservado y disponible para vender.">
+          <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M12 22V9"/><path d="M12 9C9.5 8 8 6 8 2.5c2.5 1 4 3 4 6.5z"/><path d="M12 9c2.5-1 4-3 4-6.5-2.5 1-4 3-4 6.5z"/><path d="M12 15.5c-2.5-1-4.2-3-4.5-6 2.5.4 4.2 2.6 4.5 6z"/><path d="M12 15.5c2.5-1 4.2-3 4.5-6-2.5.4-4.2 2.6-4.5 6z"/></svg></span>
+          <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span class="t-cat">Operativo</span>
+          <span class="t-name">Registro de Cosecha y Stock de Granos</span>
+          <span class="t-desc">Cosecha, silos, entregas, contratos y existencias por grano.</span>
+        </a>
+
         <a class="tool" href="maestros.html" title="Catálogos base que consumen los demás módulos: proveedores y clientes, choferes, depósitos y acopios, labores, cultivos, especies, unidades y categorías de hacienda.">
           <span class="t-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
           <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -614,7 +626,7 @@ PA.init({ modo:'demo' }, function(){
     aplicarCtx(ctx);
     desdeHash();
   });
-  document.getElementById('fts2').textContent = 'Versión v2026-11-25 10:53 · BUILD 21';
+  document.getElementById('fts2').textContent = 'Versión v2026-12-22 15:00 · BUILD 22';
 });
 </script>
 
