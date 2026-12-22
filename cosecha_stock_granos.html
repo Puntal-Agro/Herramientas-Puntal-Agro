@@ -230,7 +230,21 @@ td.st-neg .st-t{color:#B3261E}
 .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
 .fld{display:flex;flex-direction:column;gap:3px}
 .fld label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
-.fld label.chk-l{font-size:12.5px;color:#475569;text-transform:none;letter-spacing:0;font-weight:500;flex-direction:row;padding:7px 0}
+.btn-menu{font-family:var(--sans);font-size:12.5px;font-weight:500;color:#475569;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 14px;cursor:pointer;align-self:center}
+.btn-menu:hover{border-color:var(--verde);color:var(--verde)}
+.info-w{position:relative;display:inline-block;margin-left:6px;vertical-align:2px}
+.info-i{width:19px;height:19px;border-radius:50%;border:1px solid #C9D2BF;background:#fff;color:#6B7764;font-size:11.5px;font-weight:700;font-family:Georgia,serif;font-style:italic;cursor:pointer;line-height:17px;padding:0;text-align:center}
+.info-i:hover,.info-w.on .info-i{background:var(--verde);border-color:var(--verde);color:#fff}
+.info-pop{display:none;position:absolute;z-index:60;left:-8px;top:26px;width:max-content;max-width:440px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 28px -8px rgba(0,0,0,.25);padding:11px 14px;font-size:12.5px;line-height:1.5;color:#334155;font-weight:400;text-transform:none;letter-spacing:0;white-space:normal}
+.info-w.on .info-pop{display:block}
+.info-pop p+p{margin-top:6px}
+.tag.tag-l{margin:0 6px 0 0}
+.av-t td{vertical-align:middle}
+.av-bar{display:inline-block;width:110px;height:7px;background:#E3ECDB;border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:8px}
+.av-bar i{display:block;height:100%;background:#7B9A6D}
+.fld label.chk-l{font-size:12.5px;color:#475569;text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:7px;padding:7px 0;cursor:pointer}
+.fld label.chk-l input{width:16px;height:16px;margin:0;flex:none}
+#pg-silos td.tdname{white-space:nowrap}
 .fld input,.fld select,.fld textarea{font-family:var(--sans);font-size:12.5px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 9px;width:100%}
 .fld input[type=number]{text-align:right}
 .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--verde);background:var(--verde-cl)}
@@ -329,6 +343,7 @@ input.ro-lock,input.ro-lock:focus{background:#F2F4F6!important;color:#475569;bor
     </a>
   </div>
   <div class="h-right">
+    <button class="btn-menu" onclick="irMenuPrincipal()" title="Volver al menú principal de las herramientas">← Menú</button>
     <div class="ws-sel"><span class="ws-sel-lbl">Empresa</span><select id="empSel" onchange="cambiarEmpresa(this.value)"></select></div>
     <div class="ws-sel"><span class="ws-sel-lbl">Campaña</span><select id="campSel" onchange="cambiarCampania(this.value)" title="Campaña de los cultivos cosechados. El stock no depende de la campaña: se mira a una fecha."></select></div>
   </div>
@@ -361,7 +376,7 @@ input.ro-lock,input.ro-lock:focus{background:#F2F4F6!important;color:#475569;bor
 
 <footer>
   <span>Puntal Agro · Cosecha y Stock de Granos</span>
-  <span id="ftVer">Versión v2026-12-21 15:41 · BUILD 6</span>
+  <span id="ftVer">Versión v2026-12-22 16:01 · BUILD 7</span>
 </footer>
 
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
@@ -599,7 +614,7 @@ function opcionesDestino(espId, actual) {
   return g;
 }
 function optsDestinoHtml(espId, sel, conNuevo) {
-  var g = opcionesDestino(espId, sel), h = '<option value=""></option>';
+  var g = opcionesDestino(espId, sel), h = '<option value="" disabled hidden' + (sel ? '' : ' selected') + '>Elegí el destino…</option>';
   var grupos = [['silo', 'Silos bolsa'], ['planta', 'Plantas y acopios propios'], ['acopio', 'Destinos de terceros (acopio, puerto, fábrica)']];
   for (var i = 0; i < grupos.length; i++) {
     var L = g[grupos[i][0]]; if (!L.length) continue;
@@ -638,7 +653,7 @@ function origenesPropios(hasta) {
     var r = rs[i], u = ubic(r.u); if (!u || (u.tipo !== 'silo' && u.tipo !== 'planta') || !campoOk(u.campoId)) continue;
     if (r.stock < 0.5 || (u.tipo === 'silo' && u.cerrado)) continue;
     var t2 = ubicNombre(r.u) + ' · ' + nomEsp(r.e) + (r.c ? ' ' + r.c : '');
-    o.push({ v: 'U|' + r.u + '|' + r.e + '|' + r.c, t: t2 + ' (' + fmtT(r.stock) + ' t)', t2: t2, u: r.u, e: r.e, c: r.c, stock: r.stock });
+    o.push({ v: 'U|' + r.u + '|' + r.e + '|' + r.c, t: t2 + ' (' + fmtKg(r.stock) + ' kg)', t2: t2, u: r.u, e: r.e, c: r.c, stock: r.stock });
   }
   o.sort(function (a, b) { return cmpTxt(a.t, b.t); });
   return o;
@@ -647,7 +662,7 @@ function esOrigenPropio(k) { return !!k && k.indexOf('U|') === 0; }
 function partesOrigen(k) { var p = k.split('|'); return { u: p[1], e: p[2], c: p[3] || '' }; }
 function origenTxt(k) { if (!k) return ''; if (esOrigenPropio(k)) { var p = partesOrigen(k); return ubicNombre(p.u) + ' · ' + nomEsp(p.e); } return comboTxt(k); }
 function optsComboHtml(sel, sinTraslados) {
-  var cs = combosCosecha(), h = '<option value=""></option>', campoAct = null;
+  var cs = combosCosecha(), h = '<option value="" disabled hidden' + (sel ? '' : ' selected') + '>Elegí lote o silo…</option>', campoAct = null;
   for (var i = 0; i < cs.length; i++) {
     var c = cs[i], cid = campoDeLote(c.loteId);
     if (cid !== campoAct) { if (campoAct !== null) h += '</optgroup>'; h += '<optgroup label="' + esc(nomCampo(cid)) + '">'; campoAct = cid; }
@@ -767,8 +782,8 @@ function calcStock(hasta) {
   for (var i = 0; i < ev.length; i++) {
     var x = ev[i]; if (hasta && x.f > hasta) continue;
     var k = x.u + '|' + x.e + '|' + x.c;
-    var r = map[k]; if (!r) { r = map[k] = { u: x.u, e: x.e, c: x.c, ini: 0, ing: 0, egr: 0, aj: 0, stock: 0, sh: 0, n: 0 }; out.push(r); }
-    r[x.g] += x.kg; r.stock += x.kg; r.sh += nz(x.kh); r.n++;
+    var r = map[k]; if (!r) { r = map[k] = { u: x.u, e: x.e, c: x.c, ini: 0, ing: 0, egr: 0, aj: 0, stock: 0, sh: 0, n: 0, iniH: 0, ingH: 0, egrH: 0, ajH: 0 }; out.push(r); }
+    r[x.g] += x.kg; r[x.g + 'H'] += nz(x.kh); r.stock += x.kg; r.sh += nz(x.kh); r.n++;
   }
   return out;
 }
@@ -1217,11 +1232,25 @@ function nuevoViajeDeFila(r) {
   };
 }
 function copiaDeFila(r) { var n = filaVacia(); n.fecha = r.fecha; n.combo = r.combo; n.contratista = r.contratista; n.cpTipo = r.cpTipo; n.transportista = r.transportista; n.chofer = r.chofer; n.chasis = r.chasis; n.acoplado = r.acoplado; n.destino = r.destino; n.est = !!r.est; n._estTocado = !!r._estTocado; return n; }
+/* aviso al sacar de un silo o planta más de lo que hay (kg comerciales a la fecha). No bloquea: avisa y pregunta */
+function avisoSalida(uKey, esp, camp, fecha, kgC, excluirId) {
+  var rs = calcStock(fecha), st = 0, i;
+  for (i = 0; i < rs.length; i++) if (rs[i].u === uKey && rs[i].e === esp && rs[i].c === (camp || '')) st += rs[i].stock;
+  if (excluirId) {
+    var v0 = viajePorId(excluirId); if (v0 && esTraslado(v0) && v0.origen === uKey && v0.especieId === esp && (v0.campaniaId || '') === (camp || '') && v0.fecha <= fecha) st += comOrig(v0);
+    for (i = 0; i < D.movs.length; i++) { var m = D.movs[i]; if (m.id === excluirId && m.tipo === 'consumo' && m.ubic === uKey && m.especieId === esp && m.fecha <= fecha) st += kgCom(nz(m.kg), num(m.hum), m.especieId); }
+  }
+  if (kgC <= st + 0.5) return null;
+  var est = uKey.charAt(0) === 'S' && siloEstimado(uKey.substr(2));
+  return 'Al ' + fmtF(fecha) + ' hay ' + fmtKg(Math.max(0, st)) + ' kg comerciales de ' + nomEsp(esp) + (camp ? ' ' + camp : '') + ' en ' + ubicNombre(uKey) + ', y este movimiento saca ' + fmtKg(kgC) + ' kg.\n\n' +
+    (est ? 'El silo se llenó con peso estimado: la diferencia puede ser error de estimación. Cuando lo vacíes, cerralo para registrar el ajuste.' : 'Revisá los kg, el origen o que estén cargadas las entradas.') + '\n\n¿Guardar igual?';
+}
 function guardarCarga(copiar) {
   if (!puedeCargar()) return;
   var r = CARGA.r, e = validarCarga(r, cpUsados(null));
   CARGA.err = e;
   if (e.length) { renderCarga(); toast('Falta completar: ' + e.map(function (x) { return x.m; }).join(' · '), 4000); return; }
+  if (esOrigenPropio(r.combo)) { var po = partesOrigen(r.combo), av = avisoSalida(po.u, po.e, po.c, r.fecha, kgCom(num(r.neto), humNum(r.hum), po.e)); if (av && !confirm(av)) return; }
   var v = nuevoViajeDeFila(r); D.viajes.push(v); guardar('viajes');
   CARGA.r = copiar ? copiaDeFila(r) : filaVacia(); CARGA.err = null;
   renderCarga(); renderViajesFiltros(); renderViajesDatos(); actualizarBadges();
@@ -1371,7 +1400,7 @@ function procesarImport(A, nombre) {
     if (n >= 3 && (m.neto !== undefined || m.bruto !== undefined)) { hr = i; mapa = m; ign = ig; }
   }
   if (hr < 0) { alert('No encontré los encabezados en «' + nombre + '». Tiene que haber una fila con, al menos, Fecha, Origen (o Lote), Neto (o Bruto) y Destino. Usá «⬇ Plantilla Excel» como guía.'); return; }
-  var filas = [], cps = cpUsados(null), vistos = {};
+  var filas = [], cps = cpUsados(null), vistos = {}, sacado = {};
   for (i = hr + 1; i < A.length; i++) {
     var row = A[i], get = function (c) { return mapa[c] === undefined ? '' : row[mapa[c]]; };
     var vacia = true; for (j = 0; j < row.length; j++) if (String(row[j]).trim() !== '') vacia = false; if (vacia) continue;
@@ -1396,7 +1425,9 @@ function procesarImport(A, nombre) {
     var e = validarCarga(r, cps), k2 = cpClave(r.cpTipo, r.cpNro);
     if (k2 && vistos[k2]) e.push({ f: 'cpNro', m: 'comprobante repetido en la planilla' });
     if (k2) vistos[k2] = 1;
-    filas.push({ fila: i + 1, r: r, err: avisos.concat(e.map(function (x) { return x.m; })) });
+    var avs = [];
+    if (!e.length && esOrigenPropio(r.combo)) { var pq = partesOrigen(r.combo), kq = pq.u + '|' + pq.e + '|' + pq.c, kc0 = kgCom(num(r.neto), humNum(r.hum), pq.e); if (sacado[kq] == null) { sacado[kq] = 0; } var stq = 0, rsq = calcStock(r.fecha); for (j = 0; j < rsq.length; j++) if (rsq[j].u === pq.u && rsq[j].e === pq.e && rsq[j].c === pq.c) stq += rsq[j].stock; sacado[kq] += kc0; if (sacado[kq] > stq + 0.5) avs.push('saca más de lo que hay en ' + ubicNombre(pq.u) + ' (' + fmtKg(Math.max(0, stq)) + ' kg; con esta planilla se sacan ' + fmtKg(sacado[kq]) + ')'); }
+    filas.push({ fila: i + 1, r: r, err: avisos.concat(e.map(function (x) { return x.m; })), av: avs });
   }
   if (!filas.length) { alert('La planilla no tiene filas con datos debajo de los encabezados.'); return; }
   IMP = { nombre: nombre, filas: filas, ign: ign };
@@ -1405,13 +1436,13 @@ function procesarImport(A, nombre) {
 function renderImport() {
   var ok = 0, i, h;
   for (i = 0; i < IMP.filas.length; i++) if (!IMP.filas[i].err.length) ok++;
-  h = '<h3>Importar · ' + esc(IMP.nombre) + '</h3><div class="m-sub">' + IMP.filas.length + ' fila' + (IMP.filas.length !== 1 ? 's' : '') + ' leída' + (IMP.filas.length !== 1 ? 's' : '') + ' · <b>' + ok + ' lista' + (ok !== 1 ? 's' : '') + ' para guardar</b>' + (IMP.filas.length - ok ? ' · ' + (IMP.filas.length - ok) + ' con datos a corregir' : '') + '</div>';
+  h = '<h3>Importar · ' + esc(IMP.nombre) + '</h3><div class="m-sub" data-keep>' + IMP.filas.length + ' fila' + (IMP.filas.length !== 1 ? 's' : '') + ' leída' + (IMP.filas.length !== 1 ? 's' : '') + ' · <b>' + ok + ' lista' + (ok !== 1 ? 's' : '') + ' para guardar</b>' + (IMP.filas.length - ok ? ' · ' + (IMP.filas.length - ok) + ' con datos a corregir' : '') + '</div>';
   if (IMP.ign.length) h += '<div class="hint" style="margin-bottom:8px">Columnas que no se usan: ' + esc(IMP.ign.join(', ')) + '.</div>';
   h += '<div class="tw" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Fila</th><th>Fecha</th><th>Origen</th><th>Comprobante</th><th>Chofer</th><th class="num">Neto kg</th><th class="num">Hº</th><th>Destino</th><th>Estado</th><th></th></tr></thead><tbody>';
   for (i = 0; i < IMP.filas.length; i++) {
     var x = IMP.filas[i], r = x.r;
-    h += '<tr><td class="muted">' + x.fila + '</td><td>' + fmtF(r.fecha) + '</td><td>' + esc(r.combo ? origenTxt(r.combo) : '—') + '</td><td>' + esc(r.cpNro ? r.cpTipo + ' ' + r.cpNro : '—') + '</td><td>' + esc(r.chofer || '—') + '</td><td class="num">' + vKg(r.neto) + (r.est ? '<span class="tag tag-gris" title="Peso estimado">Est.</span>' : '') + '</td><td class="num">' + (vH(r.hum) || '—') + '</td><td>' + esc(r.destino ? ubicNombre(r.destino) : '—') + '</td>' +
-      '<td>' + (x.err.length ? '<span class="tag tag-rev" style="margin-left:0">Corregir</span> <span class="hint">' + esc(x.err.join(' · ')) + '</span>' : '<span class="tag tag-ok" style="margin-left:0">Lista</span>') + '</td>' +
+    h += '<tr><td class="muted">' + x.fila + '</td><td>' + fmtF(r.fecha) + '</td><td>' + esc(r.combo ? origenTxt(r.combo) : '—') + '</td><td>' + esc(r.cpNro ? r.cpTipo + ' ' + r.cpNro : '—') + '</td><td>' + esc(r.chofer || '—') + '</td><td class="num">' + (r.est ? '<span class="tag tag-gris tag-l" title="Peso estimado">Est.</span>' : '') + vKg(r.neto) + '</td><td class="num">' + (vH(r.hum) || '—') + '</td><td>' + esc(r.destino ? ubicNombre(r.destino) : '—') + '</td>' +
+      '<td>' + (x.err.length ? '<span class="tag tag-rev" style="margin-left:0">Corregir</span> <span class="hint">' + esc(x.err.join(' · ')) + '</span>' : '<span class="tag tag-ok" style="margin-left:0">Lista</span>' + (x.av && x.av.length ? ' <span class="tag tag-tr">Revisar</span> <span class="hint">' + esc(x.av.join(' · ')) + '</span>' : '')) + '</td>' +
       '<td style="white-space:nowrap">' + (x.err.length ? '<button class="btn btn-sm" onclick="impACarga(' + i + ')">Pasar a la carga</button> ' : '') + '<button class="btn-ico del" title="Descartar" onclick="IMP.filas.splice(' + i + ',1);renderImport()">×</button></td></tr>';
   }
   h += '</tbody></table></div><div class="fact"><span class="msg" id="mMsg"></span><button class="btn" onclick="cerrarModal(true)">Cerrar</button><button class="btn btn-primary" onclick="impGuardar()"' + (ok ? '' : ' disabled') + '>Guardar las ' + ok + ' filas listas</button></div>';
@@ -1510,7 +1541,7 @@ function renderViajesDatos() {
     if (al.length) tag += '<span class="tag tag-rev" title="' + esc(al.join(' · ')) + '">Revisar</span>';
     h += '<tr><td>' + fmtF(v.fecha) + '</td><td>' + esc(nomCampo(campoViaje(v))) + '</td><td class="tdname">' + esc(origenViajeTxt(v)) + '</td><td>' + esc(cultivoViajeTxt(v)) + '</td>' +
       '<td>' + (v.cpNro ? esc(v.cpTipo + ' ' + v.cpNro) : '<span class="muted">—</span>') + '</td><td>' + (v.chofer ? esc(v.chofer) : '<span class="muted">—</span>') + '</td>' +
-      '<td class="num">' + fmtKg(v.neto) + (v.est ? '<span class="tag tag-gris" title="Peso estimado (sin balanza)">Est.</span>' : '') + '</td><td class="num">' + (v.hum != null ? fmt(v.hum, 1) : '—') + '</td>' +
+      '<td class="num">' + (v.est ? '<span class="tag tag-gris tag-l" title="Peso estimado (sin balanza)">Est.</span>' : '') + fmtKg(v.neto) + '</td><td class="num">' + (v.hum != null ? fmt(v.hum, 1) : '—') + '</td>' +
       '<td>' + esc(ubicNombre(v.destino)) + tag + '</td>' +
       '<td class="num">' + (v.dest ? fmtKg(v.dest.neto) : '—') + '</td><td class="num">' + (v.dest ? fmtKg(v.dest.secos) : '—') + '</td><td class="num">' + (db !== null ? fmtPct(db, 2) : '—') + '</td>' +
       '<td class="num" style="white-space:nowrap">' + (puedeCargar() ? '<button class="btn-ico" title="Copiar a la fila de carga" onclick="copiarViaje(\'' + v.id + '\')">⧉</button><button class="btn-ico" title="Abrir" onclick="abrirViaje(\'' + v.id + '\')">✎</button>' : '') + (puedeAdmin() ? '<button class="btn-ico del" title="Eliminar" onclick="borrarViaje(\'' + v.id + '\')">×</button>' : '') + '</td></tr>';
@@ -1526,17 +1557,17 @@ EXPORT.viajes = function () {
   var vs = viajesFiltrados(), rows = [], est = [], tot = {};
   for (var i = 0; i < vs.length; i++) {
     var v = vs[i], st = estadoViaje(v), al = alertasViaje(v);
-    rows.push([v.fecha, nomCampo(campoViaje(v)), origenViajeTxt(v), cultivoViajeTxt(v), v.contratista || '', v.cpNro ? v.cpTipo + ' ' + v.cpNro : '', v.transportista || '', v.chofer || '', [v.chasis, v.acoplado].filter(function (x) { return x; }).join(' / '), v.tara, v.bruto, v.neto, v.hum, v.est ? 'Sí' : '', ubicNombre(v.destino), v.dest ? v.dest.fecha : null, v.dest ? v.dest.neto : null, v.dest ? v.dest.hum : null, v.dest ? v.dest.merma : null, v.dest ? v.dest.secos : null, difBzaPct(v), st === 'transito' ? 'En tránsito' : (st === 'completo' ? 'Descargado' : 'Directo'), al.join(' · '), v.obs || '']);
+    rows.push([v.fecha, nomCampo(campoViaje(v)), origenViajeTxt(v), cultivoViajeTxt(v), v.contratista || '', v.cpNro ? v.cpTipo + ' ' + v.cpNro : '', v.transportista || '', v.chofer || '', [v.chasis, v.acoplado].filter(function (x) { return x; }).join(' / '), v.tara, v.bruto, v.neto, v.hum, v.est ? 'Sí' : '', ubicNombre(v.destino), dcTxt(v), v.dest ? v.dest.fecha : null, v.dest ? v.dest.neto : null, v.dest ? v.dest.hum : null, v.dest ? v.dest.merma : null, v.dest ? v.dest.secos : null, difBzaPct(v), st === 'transito' ? 'En tránsito' : (st === 'completo' ? 'Descargado' : 'Directo'), al.join(' · '), v.obs || '']);
     est.push(null);
     var e = v.especieId; if (!tot[e]) tot[e] = [0, 0, 0, 0]; tot[e][0]++; tot[e][1] += nz(v.neto); if (v.dest) { tot[e][2] += nz(v.dest.neto); tot[e][3] += nz(v.dest.secos); }
   }
-  for (var k in tot) if (tot.hasOwnProperty(k)) { rows.push(['Total ' + nomEsp(k) + ' (' + tot[k][0] + ' viajes)', '', '', '', '', '', '', '', '', null, null, tot[k][1], null, '', '', null, tot[k][2] || null, null, null, tot[k][3] || null, null, '', '', '']); est.push('tot'); }
+  for (var k in tot) if (tot.hasOwnProperty(k)) { rows.push(['Total ' + nomEsp(k) + ' (' + tot[k][0] + ' viajes)', '', '', '', '', '', '', '', '', null, null, tot[k][1], null, '', '', '', null, tot[k][2] || null, null, null, tot[k][3] || null, null, '', '', '']); est.push('tot'); }
   var f = [];
   if (msfTxt('vjCampo')) f.push('Campo: ' + msfTxt('vjCampo')); if (msfTxt('vjCult')) f.push('Cultivo: ' + msfTxt('vjCult')); if (msfTxt('vjLote')) f.push('Origen: ' + msfTxt('vjLote'));
   if (msfTxt('vjDest')) f.push('Destino: ' + msfTxt('vjDest')); if (msfTxt('vjEst')) f.push('Estado: ' + msfTxt('vjEst'));
   if (F.viajes.desde) f.push('Desde ' + fmtF(F.viajes.desde)); if (F.viajes.hasta) f.push('Hasta ' + fmtF(F.viajes.hasta)); if (F.viajes.q) f.push('Búsqueda: ' + F.viajes.q);
   return { titulo: 'Cosecha y traslados', sub: 'Campaña ' + CAMP, archivo: 'cosecha_traslados_' + slug(CAMP), filtros: f,
-    tablas: [{ nombre: 'Cosecha y traslados', estilos: est, rows: rows, cols: [{ h: 'Fecha', t: 'date', w: 11 }, { h: 'Campo', w: 8 }, { h: 'Origen', w: 16 }, { h: 'Cultivo', w: 16 }, { h: 'Contratista', w: 14 }, { h: 'Comprobante', w: 14 }, { h: 'Transportista', w: 14 }, { h: 'Chofer', w: 18 }, { h: 'Patentes', w: 14 }, { h: 'Tara kg', t: 'kg', w: 9 }, { h: 'Bruto kg', t: 'kg', w: 9 }, { h: 'Neto origen kg', t: 'kg', w: 11 }, { h: 'Hº origen', t: 'n1', w: 7 }, { h: 'Peso estimado', w: 8 }, { h: 'Destino', w: 18 }, { h: 'Fecha descarga', t: 'date', w: 11 }, { h: 'Neto destino kg', t: 'kg', w: 11 }, { h: 'Hº destino', t: 'n1', w: 7 }, { h: 'Merma kg', t: 'kg', w: 9 }, { h: 'Kg com. destino', t: 'kg', w: 11 }, { h: 'Dif. bza.', t: 'pct', w: 8 }, { h: 'Estado', w: 11 }, { h: 'Alertas', w: 24 }, { h: 'Observaciones', w: 20 }] }] };
+    tablas: [{ nombre: 'Cosecha y traslados', estilos: est, rows: rows, cols: [{ h: 'Fecha', t: 'date', w: 11 }, { h: 'Campo', w: 8 }, { h: 'Origen', w: 16 }, { h: 'Cultivo', w: 16 }, { h: 'Contratista', w: 14 }, { h: 'Comprobante', w: 14 }, { h: 'Transportista', w: 14 }, { h: 'Chofer', w: 18 }, { h: 'Patentes', w: 14 }, { h: 'Tara kg', t: 'kg', w: 9 }, { h: 'Bruto kg', t: 'kg', w: 9 }, { h: 'Neto origen kg', t: 'kg', w: 11 }, { h: 'Hº origen', t: 'n1', w: 7 }, { h: 'Peso estimado', w: 8 }, { h: 'Destino', w: 18 }, { h: 'Venta o acopio', w: 18 }, { h: 'Fecha descarga', t: 'date', w: 11 }, { h: 'Neto destino kg', t: 'kg', w: 11 }, { h: 'Hº destino', t: 'n1', w: 7 }, { h: 'Merma kg', t: 'kg', w: 9 }, { h: 'Kg com. destino', t: 'kg', w: 11 }, { h: 'Dif. bza.', t: 'pct', w: 8 }, { h: 'Estado', w: 11 }, { h: 'Alertas', w: 24 }, { h: 'Observaciones', w: 20 }] }] };
 };
 
 /* ---------- ventana del viaje: datos, origen y destino lado a lado, control ---------- */
@@ -1592,7 +1623,9 @@ function vjEditDest() {
     fIn('dNeto', 'Neto kg', vKg(x.neto), kgA + ' oninput="vjCalc()"') + fIn('dHum', 'Hº %', vH(x.hum), hA + ' oninput="vjCalc()"') +
     '<div class="fld"><label>Merma kg</label><input id="dMerma" value="' + esc(x.mermaManual ? vKg(x.merma) : '') + '"' + kgA + (x.mermaManual ? '' : ' readonly') + ' oninput="vjCalc()"><input type="checkbox" id="dManual" style="display:none"' + (x.mermaManual ? ' checked' : '') + '>' +
     '<button type="button" class="lnk" id="dLnk" onclick="vjMermaManual()"></button></div>' +
-    '<div class="fld"><label>Kg comerciales</label><div class="fld-read" id="dSecos">—</div></div>';
+    '<div class="fld"><label>Kg comerciales</label><div class="fld-read" id="dSecos">—</div></div>' +
+    '<div class="fld full"><label>Venta o acopio</label><select id="vdcCt" onchange="ctRapToggle(\'vdc\')">' + dcOpts(VJ_EDIT.especieId, VJ_EDIT.dc || (VJ_EDIT.dest ? 'A' : ''), true) + '</select></div>' +
+    '<div class="full ct-rap" id="vdcCtNew" style="display:none"><input id="vdcCtComp" list="dlTerc" placeholder="Comprador"><input id="vdcCtNro" placeholder="Nº (S/N)" style="width:96px"><span class="hint">Contrato Disponible</span><datalist id="dlTerc">' + dlOpts(terceroNombres(null)) + '</datalist></div>';
   vjCalc();
 }
 function vjMermaManual() { var c = byId('dManual'), m = byId('dMerma'); c.checked = !c.checked; m.readOnly = !c.checked; if (c.checked) { m.focus(); m.select(); } vjCalc(); }
@@ -1653,6 +1686,7 @@ function guardarViajeEdit() {
   if (esTraslado(x) && x.destino === x.origen) { modalMsg('El origen y el destino son el mismo.'); return; }
   if (x.destino.charAt(0) === 'S') { var s = siloPorId(x.destino.substr(2)); if (s && s.especieId !== x.especieId) { modalMsg('El silo de destino es de ' + nomEsp(s.especieId) + '.'); return; } }
   var ck = cpClave(x.cpTipo, x.cpNro); if (ck && cpUsados(x.id)[ck]) { modalMsg(x.cpTipo + ' ' + x.cpNro + ' ya está registrado en otro viaje.'); return; }
+  if (esTraslado(x)) { var o1 = viajePorId(x.id), cambio = !o1 || o1.neto !== x.neto || o1.hum !== x.hum || o1.origen !== x.origen || o1.fecha !== x.fecha; if (cambio) { var av1 = avisoSalida(x.origen, x.especieId, x.campaniaId, x.fecha, Math.round(kgCom(x.neto, x.hum, x.especieId)), x.id); if (av1 && !confirm(av1)) return; } }
   if (esAcopio(x.destino)) {
     var d = leerDestModal();
     if (d.neto === null && d.tara !== null && d.bruto !== null) d.neto = d.bruto - d.tara;
@@ -1666,9 +1700,15 @@ function guardarViajeEdit() {
       x.dest = d; calcDest(x);
     }
   } else x.dest = null;
+  if (esAcopio(x.destino) && byId('vdcCt')) {
+    var dc = byId('vdcCt').value;
+    if (x.dest && !dc) { modalMsg('Elegí si la descarga es venta (con su contrato) o queda acopiada.'); return; }
+    if (dc === '__nuevo') { var cn = ctRapido('vdc', x.especieId, x.dest ? x.dest.secos : comOrig(x), ubicNombre(x.destino), x.dest ? x.dest.fecha : x.fecha, x.campaniaId, modalMsg); if (!cn) return; dc = 'C:' + cn.id; }
+    if (dc) x.dc = dc;
+  }
   x.mod = new Date().toISOString();
   for (var i = 0; i < D.viajes.length; i++) if (D.viajes[i].id === x.id) D.viajes[i] = x;
-  guardar('viajes'); cerrarModal(true); renderPage(TAB); actualizarBadges(); toast('Viaje actualizado');
+  guardar('viajes'); aplicarDC(x); cerrarModal(true); renderPage(TAB); actualizarBadges(); toast('Viaje actualizado');
 }
 function borrarViaje(id, desdeModal) {
   if (!puedeAdmin()) return;
@@ -1686,6 +1726,49 @@ var TRG = {};   // ediciones en curso por viaje: {fecha, tara, bruto, neto, hum,
 var TR_COLS = [{ f: 'fecha', h: 'F. descarga', t: 'date' }, { f: 'tara', h: 'Tara kg', t: 'num' }, { f: 'bruto', h: 'Bruto kg', t: 'num' }, { f: 'neto', h: 'Neto kg', t: 'num' }, { f: 'hum', h: 'Hº %', t: 'num' }, { f: 'merma', h: 'Merma kg', t: 'num' }];
 function trFila(v) { if (!TRG[v.id]) TRG[v.id] = { fecha: v.fecha, tara: '', bruto: '', neto: '', hum: '', merma: '', mermaManual: false }; return TRG[v.id]; }
 function trHayDatos() { for (var k in TRG) if (TRG.hasOwnProperty(k) && (TRG[k].neto || TRG[k].bruto || TRG[k].tara)) return true; return false; }
+/* destino comercial de una descarga en terceros: 'A' acopio (queda en depósito), 'S' venta sin contrato, 'C:<id>' venta a contrato.
+   Se elige al cargar la descarga (o antes). Con venta, al guardar la descarga se crea sola la entrega (auto) con los kg comerciales del destino */
+function dcOpts(esp, sel, conNuevo) {
+  var h = '<option value="" disabled hidden' + (sel ? '' : ' selected') + '>Elegí venta o acopio…</option>' +
+    '<option value="A"' + (sel === 'A' ? ' selected' : '') + '>Acopio · queda en depósito</option><optgroup label="Venta">';
+  var cs = D.contratos.filter(function (c) { return c.especieId === esp && !c.anulado; }).sort(function (a, b) { return cmpTxt(a.nro, b.nro); });
+  for (var i = 0; i < cs.length; i++) { var r = resumenCt(cs[i]); if (r.estado === 'cumplido' && sel !== 'C:' + cs[i].id) continue; h += '<option value="C:' + cs[i].id + '"' + (sel === 'C:' + cs[i].id ? ' selected' : '') + '>Contrato ' + esc(cs[i].nro) + (cs[i].comprador ? ' · ' + esc(cs[i].comprador) : '') + ' · ' + tipoCtTxt(cs[i].tipo) + ' · pend. ' + fmt(r.pend / 1000, 1) + ' t</option>'; }
+  if (sel && sel.indexOf('C:') === 0 && h.indexOf('value="' + sel + '"') < 0) { var c0 = contratoPorId(sel.substr(2)); h += '<option value="' + sel + '" selected>Contrato ' + esc(c0 ? c0.nro : '?') + '</option>'; }
+  h += '<option value="S"' + (sel === 'S' ? ' selected' : '') + '>Venta sin contrato (asignar después)</option>' + (conNuevo ? ctRapOpt() : '') + '</optgroup>';
+  return h;
+}
+function tipoCtTxt(t) { for (var i = 0; i < CT_TIPOS.length; i++) if (CT_TIPOS[i][0] === t) return CT_TIPOS[i][1]; return ''; }
+function dcTxt(v) { var dc = v.dc || (v.dest ? 'A' : ''); if (!dc) return ''; if (dc === 'A') return 'Acopio'; if (dc === 'S') return 'Venta sin contrato'; var c = contratoPorId(dc.substr(2)); return 'Venta · contrato ' + (c ? c.nro : '?'); }
+function aplicarDC(v) {
+  var antes = D.entregas.length;
+  D.entregas = D.entregas.filter(function (e) { return !(e.auto && e.viajeId === v.id); });
+  var dc = v.dc || 'A';
+  if (v.dest && esAcopio(v.destino) && dc !== 'A') {
+    var man = 0; for (var i = 0; i < D.entregas.length; i++) if (D.entregas[i].viajeId === v.id) man += nz(D.entregas[i].kg);
+    var disp = nz(v.dest.secos) - man;
+    if (disp >= 0.5) D.entregas.push({ id: uid('en'), contratoId: dc === 'S' ? null : dc.substr(2), fecha: v.dest.fecha || v.fecha, ubic: v.destino, especieId: v.especieId, campOrigen: v.campaniaId || '', kg: Math.round(disp), kh: Math.round(nz(v.dest.neto) * (v.dest.secos ? disp / v.dest.secos : 1)), viajeId: v.id, auto: true, obs: '' });
+  }
+  if (D.entregas.length !== antes || dc !== 'A') guardar('entregas');
+}
+function trSetDc(id, val, sel) {
+  var v = viajePorId(id); if (!v) return;
+  if (val === '__nuevo') { sel.value = v.dc || ''; abrirCtRapTr(id); return; }
+  v.dc = val; v.mod = new Date().toISOString(); guardar('viajes'); sel.className = sel.className.replace(' c-err', '');
+  if (v.dest) { aplicarDC(v); actualizarBadges(); }
+}
+function abrirCtRapTr(id) {
+  var v = viajePorId(id), r = TRG[id], kg = r && num(r.neto) ? null : comOrig(v);
+  abrirModal('<h3>Contrato nuevo · alta rápida</h3><div class="m-sub">Se crea un contrato Disponible de ' + esc(nomEsp(v.especieId)) + ' con destino ' + esc(ubicNombre(v.destino)) + ' y queda elegido para este camión. Las toneladas son los kg comerciales del camión; después se pueden editar en Contratos.</div>' +
+    '<div class="form-row"><div class="fld"><label>Comprador</label><input id="trnCtComp" list="dlTerc"></div><div class="fld"><label>Nº de contrato</label><input id="trnCtNro" placeholder="S/N"></div></div><datalist id="dlTerc">' + dlOpts(terceroNombres(null)) + '</datalist>' +
+    '<div class="fact"><span class="izq"></span><span class="msg" id="mMsg"></span><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn btn-primary" onclick="guardarCtRapTr(\'' + id + '\')">Crear y elegir</button></div>');
+  setTimeout(function () { var e = byId('trnCtComp'); if (e) e.focus(); }, 50);
+}
+function guardarCtRapTr(id) {
+  var v = viajePorId(id), kg = v.dest ? nz(v.dest.secos) : comOrig(v);
+  var c = ctRapido('trn', v.especieId, kg, ubicNombre(v.destino), v.dest ? v.dest.fecha : hoyISO(), v.campaniaId, modalMsg); if (!c) return;
+  v.dc = 'C:' + c.id; v.mod = new Date().toISOString(); guardar('viajes'); if (v.dest) aplicarDC(v);
+  cerrarModal(true); renderPage(TAB); actualizarBadges(); toast('Contrato ' + c.nro + ' creado y elegido para el camión');
+}
 function renderTransito() {
   var pg = byId('pg-transito');
   pg.innerHTML = '<div class="kpis" id="trKpis"></div><div class="card bloque"><div id="trHead"></div><div id="trFiltros"></div><div id="trDatos"></div></div><div class="card bloque" id="trHechos"></div>';
@@ -1719,14 +1802,14 @@ function renderTrDatos() {
   byId('trKpis').innerHTML = hk || '<div class="kpi kpi-primary"><div class="kpi-lbl">En tránsito</div><div class="kpi-val">0</div><div class="kpi-sub">No hay viajes esperando la descarga en el destino.</div></div>';
   var vs = transitoFiltrados(), el = byId('trDatos'), cargar = puedeCargar();
   if (!vs.length) { ponerBloque('trHead', el, '<div class="chd"><div class="ct-lg">Viajes en tránsito</div></div><div class="empty">' + (ts.length ? 'Ningún viaje en tránsito cumple los filtros.' : 'Todos los viajes a destinos de terceros tienen la descarga cargada.') + '</div>'); renderTrHechos(); return; }
-  var h = '<div class="chd"><div><div class="ct-lg">Viajes en tránsito · ' + vs.length + '</div><div class="ct-sub">Cargá lo que informa el destino y guardá cada viaje. Es la misma descarga que la sección Destino del viaje. La merma se calcula en base comercial (Hº base, manipuleo y volátil); si el destino informa otra, escribila en Merma.</div></div></div>' +
+  var h = '<div class="chd"><div><div class="ct-lg">Viajes en tránsito · ' + vs.length + '</div><div class="ct-sub">Cargá lo que informa el destino, elegí si es venta (con su contrato) o queda acopiado, y guardá cada viaje. Con venta se registra la entrega al contrato en el mismo paso; si todavía no sabés el contrato, «Venta sin contrato» queda en Pendientes. La venta o el acopio se pueden elegir antes de que llegue la descarga. Es la misma descarga que la sección Destino del viaje. La merma se calcula en base comercial (Hº base, manipuleo y volátil); si el destino informa otra, escribila en Merma.</div></div></div>' +
     '<div class="tw"><table class="grid carga" id="trGrid"><thead><tr><th>Fecha carga</th><th>Origen</th><th>Comprobante</th><th>Chofer</th><th class="ro">Neto origen</th><th class="ro">Hº</th>';
   for (i = 0; i < TR_COLS.length; i++) h += '<th>' + TR_COLS[i].h + '</th>';
-  h += '<th class="ro">Kg com.</th><th class="ro">Dif. bza.</th><th></th></tr></thead><tbody>';
+  h += '<th>Venta o acopio</th><th class="ro">Kg com.</th><th class="ro">Dif. bza.</th><th></th></tr></thead><tbody>';
   var acAct = null;
   for (i = 0; i < vs.length; i++) {
     var v = vs[i], r = trFila(v);
-    if (v.destino !== acAct) { acAct = v.destino; h += '<tr class="row-grp"><td colspan="15">' + esc(ubicNombre(v.destino)) + '</td></tr>'; }
+    if (v.destino !== acAct) { acAct = v.destino; h += '<tr class="row-grp"><td colspan="16">' + esc(ubicNombre(v.destino)) + '</td></tr>'; }
     h += '<tr id="trr_' + i + '"><td class="g-calc" style="text-align:left">' + fmtF(v.fecha) + '</td><td class="g-calc" style="text-align:left">' + esc(origenCorto(v)) + '</td><td class="g-calc" style="text-align:left">' + esc(v.cpNro ? v.cpTipo + ' ' + v.cpNro : '—') + '</td><td class="g-calc" style="text-align:left">' + esc(v.chofer || '—') + '</td>' +
       '<td class="g-calc">' + fmtKg(v.neto) + '</td><td class="g-calc">' + (v.hum != null ? fmt(v.hum, 1) : '—') + '</td>';
     for (var c = 0; c < TR_COLS.length; c++) {
@@ -1735,7 +1818,8 @@ function renderTrDatos() {
       else if (col.f === 'hum') h += '<td style="width:66px"><input type="text" inputmode="decimal" data-fmt="h"' + a2 + ' style="text-align:right" value="' + esc(vH(val)) + '"></td>';
       else h += '<td style="width:92px"><input type="text" inputmode="numeric" data-fmt="kg"' + a2 + ' style="text-align:right' + (col.f === 'merma' && !r.mermaManual ? ';color:#7A8899' : '') + '" value="' + esc(vKg(val)) + '"' + ((col.f === 'neto' && num(r.tara) !== null && num(r.bruto) !== null) ? ' readonly tabindex="-1"' : '') + (col.f === 'merma' ? ' title="Se calcula sola; si el destino informa otra, escribila"' : '') + '></td>';
     }
-    h += '<td class="g-calc" id="trS_' + i + '">—</td><td class="g-calc" id="trD_' + i + '">—</td><td class="tr-act">' +
+    h += '<td style="width:240px"><select class="c-in tr-dc" id="trDc_' + i + '" onchange="trSetDc(\'' + v.id + '\',this.value,this)"' + (cargar ? '' : ' disabled') + '>' + dcOpts(v.especieId, v.dc, true) + '</select></td>' +
+      '<td class="g-calc" id="trS_' + i + '">—</td><td class="g-calc" id="trD_' + i + '">—</td><td class="tr-act">' +
       (cargar ? '<button class="btn btn-primary btn-sm" onclick="trGuardarFila(\'' + v.id + '\',' + i + ')">✓ Guardar</button> <button class="btn btn-sm" onclick="abrirViaje(\'' + v.id + '\')">Abrir</button>' : '') + '</td></tr>';
   }
   h += '</tbody></table></div>';
@@ -1767,6 +1851,7 @@ document.addEventListener('change', function (ev) {
 });
 function trGuardarFila(id, i) {
   var v = viajePorId(id), r = TRG[id], err = [], marca = [];
+  if (!v.dc) { err.push('elegí si es venta o acopio'); var dsel = byId('trDc_' + i); if (dsel && dsel.className.indexOf('c-err') < 0) dsel.className += ' c-err'; }
   if (!r || !(num(r.neto) > 0)) { err.push('falta el neto de destino (o tara y bruto)'); marca.push(3); }
   else {
     var d = { fecha: r.fecha || v.fecha, tara: num(r.tara), bruto: num(r.bruto), neto: num(r.neto), hum: humNum(r.hum), mermaManual: !!r.mermaManual, merma: num(r.merma) };
@@ -1780,8 +1865,8 @@ function trGuardarFila(id, i) {
     toast('No se guardó: ' + err.join(' · '), 4000); return;
   }
   v.dest = d; calcDest(v); v.mod = new Date().toISOString(); delete TRG[id];
-  guardar('viajes'); actualizarBadges(); renderTransito();
-  toast('Descarga guardada: ' + origenCorto(v) + ' → ' + ubicNombre(v.destino) + ' · ' + fmtKg(v.dest.secos) + ' kg com.');
+  guardar('viajes'); aplicarDC(v); actualizarBadges(); renderTransito();
+  toast('Descarga guardada: ' + origenCorto(v) + ' → ' + ubicNombre(v.destino) + ' · ' + fmtKg(v.dest.secos) + ' kg com. · ' + dcTxt(v), 4200);
 }
 
 function renderTrHechos() {
@@ -1791,10 +1876,10 @@ function renderTrHechos() {
   var el = byId('trHechos');
   if (!o.length) { el.style.display = 'none'; return; }
   el.style.display = '';
-  var h = '<div class="chd"><div><div class="ct-lg">Últimas descargas en destinos de terceros</div><div class="ct-sub">Las 15 más recientes. Para corregir una, editá el viaje; si la borrás, vuelve a tránsito.</div></div></div><div class="tw"><table><thead><tr><th>F. descarga</th><th>Destino</th><th>Origen</th><th>Comprobante</th><th class="num">Neto origen</th><th class="num">Neto destino</th><th class="num">Hº</th><th class="num">Merma kg</th><th class="num">Kg com.</th><th class="num">Dif. bza.</th><th></th></tr></thead><tbody>';
+  var h = '<div class="chd"><div><div class="ct-lg">Últimas descargas en destinos de terceros</div><div class="ct-sub">Las 15 más recientes. Para corregir una, editá el viaje; si la borrás, vuelve a tránsito.</div></div></div><div class="tw"><table><thead><tr><th>F. descarga</th><th>Destino</th><th>Venta o acopio</th><th>Origen</th><th>Comprobante</th><th class="num">Neto origen</th><th class="num">Neto destino</th><th class="num">Hº</th><th class="num">Merma kg</th><th class="num">Kg com.</th><th class="num">Dif. bza.</th><th></th></tr></thead><tbody>';
   for (i = 0; i < Math.min(15, o.length); i++) {
     var x = o[i], al = alertasViaje(x);
-    h += '<tr><td>' + fmtF(x.dest.fecha) + '</td><td>' + esc(ubicNombre(x.destino)) + '</td><td>' + esc(origenCorto(x)) + '</td><td>' + esc(x.cpNro ? x.cpTipo + ' ' + x.cpNro : '—') + '</td><td class="num">' + fmtKg(x.neto) + '</td><td class="num">' + fmtKg(x.dest.neto) + '</td><td class="num">' + (x.dest.hum != null ? fmt(x.dest.hum, 1) : '—') + '</td><td class="num">' + fmtKg(x.dest.merma) + '</td><td class="num">' + fmtKg(x.dest.secos) + '</td><td class="num">' + fmtPct(difBzaPct(x), 2) + (al.length ? '<span class="tag tag-rev" title="' + esc(al.join(' · ')) + '">Revisar</span>' : '') + '</td>' +
+    h += '<tr><td>' + fmtF(x.dest.fecha) + '</td><td>' + esc(ubicNombre(x.destino)) + '</td><td>' + esc(dcTxt(x)) + '</td><td>' + esc(origenCorto(x)) + '</td><td>' + esc(x.cpNro ? x.cpTipo + ' ' + x.cpNro : '—') + '</td><td class="num">' + fmtKg(x.neto) + '</td><td class="num">' + fmtKg(x.dest.neto) + '</td><td class="num">' + (x.dest.hum != null ? fmt(x.dest.hum, 1) : '—') + '</td><td class="num">' + fmtKg(x.dest.merma) + '</td><td class="num">' + fmtKg(x.dest.secos) + '</td><td class="num">' + fmtPct(difBzaPct(x), 2) + (al.length ? '<span class="tag tag-rev" title="' + esc(al.join(' · ')) + '">Revisar</span>' : '') + '</td>' +
       '<td class="num" style="white-space:nowrap">' + (puedeCargar() ? '<button class="btn-ico" title="Editar" onclick="abrirViaje(\'' + x.id + '\')">✎</button><button class="btn-ico" title="Volver a tránsito" onclick="volverTransito(\'' + x.id + '\')">↺</button>' : '') + '</td></tr>';
   }
   el.innerHTML = h + '</tbody></table></div>';
@@ -1810,10 +1895,10 @@ function volverTransito(id, desdeModal) {
 }
 EXPORT.transito = function () {
   var vs = transitoFiltrados(), rows = [];
-  for (var i = 0; i < vs.length; i++) { var v = vs[i]; rows.push([v.fecha, ubicNombre(v.destino), nomCampo(campoViaje(v)), origenViajeTxt(v), cultivoViajeTxt(v), v.cpNro ? v.cpTipo + ' ' + v.cpNro : '', v.transportista || '', v.chofer || '', [v.chasis, v.acoplado].filter(function (x) { return x; }).join(' / '), v.neto, v.hum]); }
+  for (var i = 0; i < vs.length; i++) { var v = vs[i]; rows.push([v.fecha, ubicNombre(v.destino), nomCampo(campoViaje(v)), origenViajeTxt(v), cultivoViajeTxt(v), v.cpNro ? v.cpTipo + ' ' + v.cpNro : '', v.transportista || '', v.chofer || '', [v.chasis, v.acoplado].filter(function (x) { return x; }).join(' / '), v.neto, v.hum, dcTxt(v)]); }
   var f = []; if (msfTxt('trAc')) f.push('Destino: ' + msfTxt('trAc')); if (msfTxt('trEsp')) f.push('Grano: ' + msfTxt('trEsp')); if (msfTxt('trCampo')) f.push('Campo: ' + msfTxt('trCampo'));
   return { titulo: 'Viajes en tránsito', sub: 'Pendientes de descarga en destino de terceros', archivo: 'viajes_en_transito', filtros: f,
-    tablas: [{ nombre: 'En tránsito', rows: rows, cols: [{ h: 'Fecha carga', t: 'date', w: 11 }, { h: 'Destino', w: 16 }, { h: 'Campo', w: 8 }, { h: 'Origen', w: 16 }, { h: 'Cultivo', w: 16 }, { h: 'Comprobante', w: 14 }, { h: 'Transportista', w: 14 }, { h: 'Chofer', w: 18 }, { h: 'Patentes', w: 14 }, { h: 'Neto origen kg', t: 'kg', w: 12 }, { h: 'Hº origen', t: 'n1', w: 8 }] }] };
+    tablas: [{ nombre: 'En tránsito', rows: rows, cols: [{ h: 'Fecha carga', t: 'date', w: 11 }, { h: 'Destino', w: 16 }, { h: 'Campo', w: 8 }, { h: 'Origen', w: 16 }, { h: 'Cultivo', w: 16 }, { h: 'Comprobante', w: 14 }, { h: 'Transportista', w: 14 }, { h: 'Chofer', w: 18 }, { h: 'Patentes', w: 14 }, { h: 'Neto origen kg', t: 'kg', w: 12 }, { h: 'Hº origen', t: 'n1', w: 8 }, { h: 'Venta o acopio', w: 22 }] }] };
 };
 
 /* ================================================================
@@ -1821,7 +1906,7 @@ EXPORT.transito = function () {
 ================================================================ */
 function stockPorUbic(hasta) {
   var s = calcStock(hasta), o = {};
-  for (var i = 0; i < s.length; i++) { var r = s[i], x = o[r.u]; if (!x) x = o[r.u] = { ent: 0, sal: 0, stock: 0 }; x.ent += r.ini + r.ing; x.sal += r.egr + r.aj; x.stock += r.stock; }
+  for (var i = 0; i < s.length; i++) { var r = s[i], x = o[r.u]; if (!x) x = o[r.u] = { ent: 0, sal: 0, stock: 0, entH: 0, salH: 0, sh: 0 }; x.ent += r.ini + r.ing; x.sal += r.egr + r.aj; x.stock += r.stock; x.entH += r.iniH + r.ingH; x.salH += r.egrH + r.ajH; x.sh += r.sh; }
   return o;
 }
 function renderSilos() {
@@ -1857,11 +1942,11 @@ function renderSilosDatos() {
   byId('siKpis').innerHTML = hk;
   byId('siKpis').style.display = hk ? '' : 'none';
   if (!ss.length) { el.innerHTML = '<div class="chd"><div class="ct-lg">Silos bolsa</div></div><div class="empty">' + (D.silos.length ? 'Ningún silo cumple los filtros.' : 'No hay silos bolsa cargados. Creá uno con «+ Nuevo silo bolsa» o directamente desde el destino de un viaje.') + '</div>'; return; }
-  var h = '<div class="chd"><div><div class="ct-lg">Silos bolsa · ' + ss.length + '</div><div class="ct-sub">Stock al día de hoy en kg comerciales. Al vaciar un silo, cerralo: la diferencia entre entradas y salidas queda como merma (o sobrante) de planta; si se llenó con peso estimado, como ajuste de estimación. Ver Resultados › Balance de planta.</div></div></div><div class="tw"><table><thead><tr><th>Campo</th><th>Silo</th><th>Grano</th><th>Campaña origen</th><th>Armado</th><th class="num">Metros</th><th class="num">Entradas kg com.</th><th class="num">Salidas y ajustes kg com.</th><th class="num">Stock kg com.</th><th>Estado</th><th></th></tr></thead><tbody>';
+  var h = '<div class="chd"><div><div class="ct-lg">Silos bolsa · ' + ss.length + '</div><div class="ct-sub">Stock al día de hoy en kg comerciales. Al vaciar un silo, cerralo: la diferencia entre entradas y salidas queda como merma (o sobrante) de planta; si se llenó con peso estimado, como ajuste de estimación. Ver Resultados › Balance de planta.</div></div></div><div class="tw"><table><thead><tr><th>Campo</th><th>Silo</th><th>Grano</th><th>Campaña origen</th><th>Armado</th><th class="num">Metros</th><th class="num">Entradas kg húm.</th><th class="num">Entradas kg com.</th><th class="num">Salidas y ajustes kg húm.</th><th class="num">Salidas y ajustes kg com.</th><th class="num">Stock kg húm.</th><th class="num">Stock kg com.</th><th>Estado</th><th></th></tr></thead><tbody>';
   for (i = 0; i < ss.length; i++) {
-    var s = ss[i], x = st['S:' + s.id] || { ent: 0, sal: 0, stock: 0 };
+    var s = ss[i], x = st['S:' + s.id] || { ent: 0, sal: 0, stock: 0, entH: 0, salH: 0, sh: 0 };
     h += '<tr><td>' + esc(nomCampo(s.campoId)) + '</td><td class="tdname">' + esc(s.nombre) + (siloEstimado(s.id) ? '<span class="tag tag-gris" title="Entró al menos un viaje con peso estimado: el peso real aparece al extraerlo">Peso estimado</span>' : '') + '</td><td>' + espHtml(s.especieId) + '</td><td>' + esc(s.campOrigen || '—') + '</td><td>' + fmtF(s.fecha) + '</td><td class="num">' + (s.metros ? fmt(s.metros, 0) : '—') + '</td>' +
-      '<td class="num">' + fmtKg(x.ent) + '</td><td class="num">' + fmtKg(x.sal) + '</td><td class="num"><b>' + fmtKg(x.stock) + '</b></td>' +
+      '<td class="num">' + fmtKg(x.entH) + '</td><td class="num">' + fmtKg(x.ent) + '</td><td class="num">' + fmtKg(x.salH) + '</td><td class="num">' + fmtKg(x.sal) + '</td><td class="num"><b>' + fmtKg(x.sh) + '</b></td><td class="num"><b>' + fmtKg(x.stock) + '</b></td>' +
       '<td>' + (s.cerrado ? '<span class="tag tag-gris" style="margin-left:0">Cerrado ' + fmtF(s.fechaCierre) + '</span>' : '<span class="tag tag-ok" style="margin-left:0">Activo</span>') + '</td>' +
       '<td class="num" style="white-space:nowrap">' + (puedeCargar() ? '<button class="btn-ico" title="Editar" onclick="abrirSilo(\'' + s.id + '\')">✎</button>' + (s.cerrado ? '<button class="btn-ico" title="Reabrir" onclick="reabrirSilo(\'' + s.id + '\')">↺</button>' : '<button class="btn-ico" title="Cerrar silo" onclick="abrirCierreSilo(\'' + s.id + '\')">⊘</button>') : '') + (puedeAdmin() ? '<button class="btn-ico del" title="Eliminar" onclick="borrarSilo(\'' + s.id + '\')">×</button>' : '') + '</td></tr>';
   }
@@ -1869,9 +1954,9 @@ function renderSilosDatos() {
 }
 EXPORT.silos = function () {
   var ss = silosFiltrados(), st = stockPorUbic(hoyISO()), rows = [];
-  for (var i = 0; i < ss.length; i++) { var s = ss[i], x = st['S:' + s.id] || { ent: 0, sal: 0, stock: 0 }; rows.push([nomCampo(s.campoId), s.nombre, nomEsp(s.especieId), s.campOrigen || '', s.fecha, s.metros, siloEstimado(s.id) ? 'Estimado' : '', x.ent, x.sal, x.stock, s.cerrado ? 'Cerrado ' + fmtF(s.fechaCierre) : 'Activo', s.obs || '']); }
+  for (var i = 0; i < ss.length; i++) { var s = ss[i], x = st['S:' + s.id] || { ent: 0, sal: 0, stock: 0, entH: 0, salH: 0, sh: 0 }; rows.push([nomCampo(s.campoId), s.nombre, nomEsp(s.especieId), s.campOrigen || '', s.fecha, s.metros, siloEstimado(s.id) ? 'Estimado' : '', x.entH, x.ent, x.salH, x.sal, x.sh, x.stock, s.cerrado ? 'Cerrado ' + fmtF(s.fechaCierre) : 'Activo', s.obs || '']); }
   var f = []; if (msfTxt('siCampo')) f.push('Campo: ' + msfTxt('siCampo')); if (msfTxt('siEsp')) f.push('Grano: ' + msfTxt('siEsp')); f.push(F.silos.estado === 'activos' ? 'Activos' : F.silos.estado === 'cerrados' ? 'Cerrados' : 'Activos y cerrados');
-  return { titulo: 'Silos bolsa', sub: 'Stock al ' + fmtF(hoyISO()), archivo: 'silos_bolsa', filtros: f, tablas: [{ nombre: 'Silos bolsa', rows: rows, cols: [{ h: 'Campo', w: 9 }, { h: 'Silo', w: 16 }, { h: 'Grano', w: 10 }, { h: 'Campaña origen', w: 10 }, { h: 'Armado', t: 'date', w: 11 }, { h: 'Metros', t: 'kg', w: 8 }, { h: 'Peso', w: 9 }, { h: 'Entradas kg', t: 'kg', w: 12 }, { h: 'Salidas y ajustes kg', t: 'kg', w: 12 }, { h: 'Stock kg', t: 'kg', w: 12 }, { h: 'Estado', w: 16 }, { h: 'Observaciones', w: 24 }] }] };
+  return { titulo: 'Silos bolsa', sub: 'Stock al ' + fmtF(hoyISO()), archivo: 'silos_bolsa', filtros: f, tablas: [{ nombre: 'Silos bolsa', rows: rows, cols: [{ h: 'Campo', w: 9 }, { h: 'Silo', w: 16 }, { h: 'Grano', w: 10 }, { h: 'Campaña origen', w: 10 }, { h: 'Armado', t: 'date', w: 11 }, { h: 'Metros', t: 'kg', w: 8 }, { h: 'Peso', w: 9 }, { h: 'Entradas kg húm.', t: 'kg', w: 12 }, { h: 'Entradas kg com.', t: 'kg', w: 12 }, { h: 'Salidas y ajustes kg húm.', t: 'kg', w: 12 }, { h: 'Salidas y ajustes kg com.', t: 'kg', w: 12 }, { h: 'Stock kg húm.', t: 'kg', w: 12 }, { h: 'Stock kg com.', t: 'kg', w: 12 }, { h: 'Estado', w: 16 }, { h: 'Observaciones', w: 24 }] }] };
 };
 var SILO_CB = null;
 function abrirSilo(id, opts) {
@@ -1982,7 +2067,7 @@ function renderRindes() {
   oCu.sort(function (a, b) { return cmpTxt(a.t, b.t); });
   var oE = [['', 'Todos los lotes'], ['con', 'Con cosecha'], ['abierto', 'Cosecha abierta'], ['cerrado', 'Cerrados'], ['sin', 'Sin cosechar']], se = '';
   for (i = 0; i < oE.length; i++) se += '<option value="' + oE[i][0] + '"' + (f.estado === oE[i][0] ? ' selected' : '') + '>' + oE[i][1] + '</option>';
-  pg.innerHTML = '<div class="kpis" id="riKpis"></div><div class="card"><div class="tools"><label class="fl">Filtros</label>' +
+  pg.innerHTML = '<div class="card" id="riKpis"></div><div class="card"><div class="tools"><label class="fl">Filtros</label>' +
     msfHtml('riCampo', 'Todos los campos', oC, f.campo, function () { renderRindesDatos(); }) +
     msfHtml('riCult', 'Todos los cultivos', oCu, f.cultivo, function () { renderRindesDatos(); }) +
     '<select onchange="F.rindes.estado=this.value;this.className=this.value?\'f-on\':\'\';renderRindesDatos()"' + selCls(f.estado) + '>' + se + '</select>' +
@@ -1994,12 +2079,17 @@ function renderRindesDatos() {
   var rs = datosRindes(), el = byId('riDatos'), ed = puedeCargar(), grp = {}, orden = [], i;
   for (i = 0; i < rs.length; i++) { var t = rs[i].taId; if (!grp[t]) { grp[t] = { haS: 0, haC: 0, haCc: 0, kg: 0, sec: 0, n: 0, haSc: 0, lot: 0, lotC: 0, cer: 0 }; orden.push(t); } var g = grp[t], r = rs[i]; g.haS += nz(r.haS); g.lot++; if (r.n) { g.haC += nz(r.haC); g.kg += r.kg; g.sec += r.sec; g.n += r.n; g.lotC++; } if (r.cerrado) { g.cer++; g.haCc += nz(r.haS); } }
   var hk = '';
+  orden.sort(function (a, b) { return cmpTxt(nomTA(a), nomTA(b)); });
   for (i = 0; i < orden.length; i++) {
-    var gg = grp[orden[i]], av = gg.haS ? gg.haCc / gg.haS * 100 : 0, e = espDeTA(orden[i]);
-    hk += '<div class="kpi" style="border-left-color:' + colEsp(e) + '"><div class="kpi-lbl">' + esc(nomTA(orden[i])) + '</div><div class="kpi-val">' + (gg.haC ? fmtKg(gg.sec / gg.haC) : '—') + '<small>kg/ha comercial</small></div>' +
-      '<div class="kpi-sub">' + fmtT(gg.kg) + ' t cosechadas · ' + fmt(gg.haC, 0) + ' ha con cosecha<br>Lotes cerrados: ' + gg.cer + ' de ' + gg.lot + ' (' + fmt(gg.haCc, 0) + ' de ' + fmt(gg.haS, 0) + ' ha)</div><div class="bar"><i style="width:' + Math.min(100, av) + '%"></i></div></div>';
+    var gg = grp[orden[i]], av = gg.haS ? gg.haCc / gg.haS * 100 : 0, mu = '<span class="muted">—</span>';
+    hk += '<tr><td><span class="esp"><span class="esp-dot" style="background:' + colEsp(espDeTA(orden[i])) + '"></span>' + esc(nomTA(orden[i])) + '</span></td>' +
+      '<td class="num">' + gg.cer + ' de ' + gg.lot + '</td><td class="num">' + fmt(gg.haCc, 0) + ' de ' + fmt(gg.haS, 0) + '</td>' +
+      '<td><span class="av-bar"><i style="width:' + Math.min(100, av) + '%"></i></span>' + fmt(av, 0) + ' %</td>' +
+      '<td class="num">' + (gg.haC ? fmt(gg.haC, 0) : mu) + '</td><td class="num">' + (gg.kg ? fmtT(gg.kg) : mu) + '</td><td class="num"><b>' + (gg.haC ? fmtKg(gg.sec / gg.haC) : mu) + '</b></td></tr>';
   }
-  byId('riKpis').innerHTML = hk; byId('riKpis').style.display = hk ? '' : 'none';
+  byId('riKpis').innerHTML = hk ? '<div class="chd"><div><div class="ct-lg">Avance de cosecha · ' + esc(CAMP) + '</div><div class="ct-sub">Avance: hectáreas de lotes cerrados sobre las sembradas. Ha con cosecha: lotes con al menos un viaje, cerrados o no. Rinde comercial: kg comerciales sobre ha cosechadas.</div></div></div>' +
+    '<div class="tw"><table class="av-t" style="max-width:1100px"><thead><tr><th>Cultivo</th><th class="num">Lotes cerrados</th><th class="num">Ha cerradas / sembradas</th><th>Avance</th><th class="num">Ha con cosecha</th><th class="num">Cosechado t</th><th class="num">Rinde kg/ha com.</th></tr></thead><tbody>' + hk + '</tbody></table></div>' : '';
+  byId('riKpis').style.display = hk ? '' : 'none';
   if (!rs.length) { el.innerHTML = '<div class="chd"><div class="ct-lg">Lotes y rindes · ' + esc(CAMP) + '</div></div><div class="empty">' + (combosCosecha().length ? 'Ningún lote cumple los filtros.' : 'No hay lotes con cultivos de cosecha en Plan de Uso para la campaña ' + esc(CAMP) + '.') + '</div>'; return; }
   var h = '<div class="chd"><div><div class="ct-lg">Lotes y rindes · ' + esc(CAMP) + '</div><div class="ct-sub">Rinde húmedo: kg netos de balanza / ha cosechadas. Rinde comercial: en base comercial a la Hº base del grano con la humedad de campo (más húmedo baja, más seco sube; sin Hº se toma tal cual). Cerrá el lote cuando termina la cosecha: hasta entonces el rinde es parcial. Si cargó silos con peso estimado, el rinde es «Estimado» hasta cerrar esos silos y después queda «Ajustado» con el peso real.</div></div></div>';
   var HEAD = '<thead><tr><th>Campo</th><th>Lote</th><th>Híbrido / variedad</th><th class="num">Sup. sembrada</th><th class="num">Sup. cosechada</th><th class="num">Viajes</th><th class="num">Kg húmedos</th><th class="num">Hº prom.</th><th class="num">Kg comerciales</th><th class="num">Rinde húmedo</th><th class="num">Rinde comercial</th><th class="center">Cerrado</th></tr></thead>';
@@ -2141,7 +2231,7 @@ function renderStockDatos() {
     if (cerr) continue;
     var neg = x2.stock < -0.5;
     h += '<tr><td class="tdname">' + esc(x2.nombre) + (x2.tipo === 'transito' && nTr[x2.e] ? ' <span class="muted">(' + nTr[x2.e] + ' viaje' + (nTr[x2.e] > 1 ? 's' : '') + ')</span>' : '') + '</td><td>' + tipoHtml(x2.tipo) + '</td><td>' + esc(x2.campoId ? nomCampo(x2.campoId) : '—') + '</td>' +
-      (det ? '<td>' + esc(x2.c || '—') + '</td><td class="num">' + (x2.ini ? fmtKg(x2.ini) : '—') + '</td><td class="num">' + (x2.ing ? fmtKg(x2.ing) : '—') + '</td><td class="num">' + (x2.egr ? fmtKg(-x2.egr) : '—') + '</td><td class="num">' + (Math.abs(x2.aj) >= 0.5 ? fmtKg(x2.aj) : '—') + '</td><td class="num muted">' + fmtKg(x2.sh) + '</td>' : '') +
+      (det ? '<td>' + esc(x2.c || '—') + '</td><td class="num">' + (x2.ini ? fmtKg(x2.ini) : '—') + '</td><td class="num">' + (x2.ing ? fmtKg(x2.ing) : '—') + '</td><td class="num">' + (x2.egr ? fmtKg(-x2.egr) : '—') + '</td><td class="num">' + (Math.abs(x2.aj) >= 0.5 ? fmtKg(x2.aj) : '—') + '</td><td class="num">' + fmtKg(x2.sh) + '</td>' : '') +
       '<td class="num st-c' + (neg ? ' st-neg' : '') + '"><div class="st-t">' + (neg ? '<span class="tag tag-rev" style="margin:0 8px 0 0;vertical-align:2px" title="Salió más de lo que entró: revisar cargas">Revisar</span>' : '') + fmtT(x2.stock) + '<small>t</small></div><div class="st-kg">' + fmtKg(x2.stock) + ' kg com.</div></td></tr>';
   }
   if (act !== null) h += cerr ? '</div>' : '</tbody></table></div></div>';
@@ -2272,7 +2362,7 @@ function renderInicial() {
   var h = '<div class="tw"><table><thead><tr><th>Fecha</th><th>Grano</th><th>Ubicación</th><th>Tipo</th><th>Campaña origen</th><th class="num">Kg húm.</th><th class="num">Hº</th><th class="num">Kg com.</th><th>Observaciones</th><th></th></tr></thead><tbody>', tot = {};
   for (i = 0; i < o.length; i++) {
     var m = o[i], u = ubic(m.ubic), kci = kgCom(nz(m.kg), num(m.hum), m.especieId); tot[m.especieId] = (tot[m.especieId] || 0) + kci;
-    h += '<tr><td>' + fmtF(m.fecha) + '</td><td>' + espHtml(m.especieId) + '</td><td class="tdname">' + esc(ubicNombre(m.ubic)) + '</td><td>' + (u ? tipoHtml(u.tipo) : '') + '</td><td>' + esc(m.campOrigen || '—') + '</td><td class="num muted">' + fmtKg(m.kg) + '</td><td class="num">' + (m.hum != null ? fmt(m.hum, 1) : '—') + '</td><td class="num">' + fmtKg(kci) + '</td><td>' + esc(m.obs || '') + '</td>' +
+    h += '<tr><td>' + fmtF(m.fecha) + '</td><td>' + espHtml(m.especieId) + '</td><td class="tdname">' + esc(ubicNombre(m.ubic)) + '</td><td>' + (u ? tipoHtml(u.tipo) : '') + '</td><td>' + esc(m.campOrigen || '—') + '</td><td class="num">' + fmtKg(m.kg) + '</td><td class="num">' + (m.hum != null ? fmt(m.hum, 1) : '—') + '</td><td class="num">' + fmtKg(kci) + '</td><td>' + esc(m.obs || '') + '</td>' +
       '<td class="num" style="white-space:nowrap">' + (puedeCargar() ? '<button class="btn-ico" title="Editar" onclick="abrirInicial(\'' + m.id + '\')">✎</button>' : '') + (puedeAdmin() ? '<button class="btn-ico del" title="Eliminar" onclick="borrarInicial(\'' + m.id + '\')">×</button>' : '') + '</td></tr>';
   }
   for (var k in tot) if (tot.hasOwnProperty(k)) h += '<tr class="row-tot"><td></td><td colspan="6">Total ' + esc(nomEsp(k)) + ' (kg com.)</td><td class="num">' + fmtKg(tot[k]) + '</td><td colspan="2"></td></tr>';
@@ -2426,7 +2516,7 @@ function confirmarReset() {
 function respaldoCompleto() {
   var st = calcStock(hoyISO()), t1 = [], t2 = [], t3 = [], t4 = [], t5 = [], i;
   var vs = D.viajes.slice().sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; });
-  for (i = 0; i < vs.length; i++) { var v = vs[i]; t1.push([v.campaniaId, v.fecha, nomCampo(campoViaje(v)), origenViajeTxt(v), cultivoViajeTxt(v), nomEsp(v.especieId), v.contratista, v.cpTipo, v.cpNro, v.transportista, v.chofer, v.chasis, v.acoplado, v.tara, v.bruto, v.neto, v.hum, v.est ? 'Sí' : '', ubicNombre(v.destino), v.dest ? v.dest.fecha : null, v.dest ? v.dest.tara : null, v.dest ? v.dest.bruto : null, v.dest ? v.dest.neto : null, v.dest ? v.dest.hum : null, v.dest ? v.dest.merma : null, v.dest ? v.dest.secos : null, estadoViaje(v), v.obs]); }
+  for (i = 0; i < vs.length; i++) { var v = vs[i]; t1.push([v.campaniaId, v.fecha, nomCampo(campoViaje(v)), origenViajeTxt(v), cultivoViajeTxt(v), nomEsp(v.especieId), v.contratista, v.cpTipo, v.cpNro, v.transportista, v.chofer, v.chasis, v.acoplado, v.tara, v.bruto, v.neto, v.hum, v.est ? 'Sí' : '', ubicNombre(v.destino), dcTxt(v), v.dest ? v.dest.fecha : null, v.dest ? v.dest.tara : null, v.dest ? v.dest.bruto : null, v.dest ? v.dest.neto : null, v.dest ? v.dest.hum : null, v.dest ? v.dest.merma : null, v.dest ? v.dest.secos : null, estadoViaje(v), v.obs]); }
   for (i = 0; i < D.silos.length; i++) { var s = D.silos[i]; t2.push([nomCampo(s.campoId), s.nombre, nomEsp(s.especieId), s.campOrigen, s.fecha, s.metros, stockUbic('S:' + s.id, hoyISO()), s.cerrado ? 'Cerrado' : 'Activo', s.fechaCierre || null, s.obs]); }
   for (i = 0; i < D.movs.length; i++) { var m = D.movs[i], tl = { inicial: 'Stock inicial', consumo: CONSUMO_LBL[m.destino] || 'Consumo interno', cierre: m.est ? 'Cierre de silo (ajuste de estimación)' : 'Cierre de silo', merma: 'Merma física', ajuste: 'Ajuste' }[m.tipo] || m.tipo; t3.push([tl, m.fecha, nomEsp(m.especieId), ubicNombre(m.ubic), m.campOrigen, m.tipo === 'cierre' ? m.kh : (m.tipo === 'merma' || m.tipo === 'consumo' ? -m.kg : m.kg), m.hum != null ? m.hum : null, m.tipo === 'cierre' ? m.kc : null, m.obs]); }
   var t6 = [], t7 = [], t8 = [], RS = reservasSaldo();
@@ -2438,7 +2528,7 @@ function respaldoCompleto() {
   if (!t1.length && !t2.length && !t3.length) { toast('No hay datos para respaldar.'); return; }
   var dat = { titulo: 'Respaldo completo · Cosecha y Stock de Granos', sub: 'Todas las campañas', archivo: 'respaldo_cosecha_granos_' + hoyISO(), filtros: [], empresa: nombreEmpresa(), generado: fmtF(hoyISO()),
     tablas: [
-      { nombre: 'Cosecha y traslados', rows: t1, cols: [{ h: 'Campaña', w: 8 }, { h: 'Fecha', t: 'date', w: 11 }, { h: 'Campo', w: 8 }, { h: 'Origen', w: 18 }, { h: 'Cultivo / tipo', w: 16 }, { h: 'Grano', w: 9 }, { h: 'Contratista', w: 14 }, { h: 'Comprob.', w: 8 }, { h: 'Número', w: 12 }, { h: 'Transportista', w: 14 }, { h: 'Chofer', w: 18 }, { h: 'Pat. chasis', w: 10 }, { h: 'Pat. acoplado', w: 10 }, { h: 'Tara kg', t: 'kg', w: 9 }, { h: 'Bruto kg', t: 'kg', w: 9 }, { h: 'Neto kg', t: 'kg', w: 10 }, { h: 'Hº', t: 'n1', w: 6 }, { h: 'Peso estimado', w: 8 }, { h: 'Destino', w: 18 }, { h: 'F. descarga', t: 'date', w: 11 }, { h: 'Tara dest. kg', t: 'kg', w: 10 }, { h: 'Bruto dest. kg', t: 'kg', w: 10 }, { h: 'Neto dest. kg', t: 'kg', w: 10 }, { h: 'Hº dest.', t: 'n1', w: 7 }, { h: 'Merma kg', t: 'kg', w: 9 }, { h: 'Kg com. destino', t: 'kg', w: 11 }, { h: 'Estado', w: 10 }, { h: 'Observaciones', w: 22 }] },
+      { nombre: 'Cosecha y traslados', rows: t1, cols: [{ h: 'Campaña', w: 8 }, { h: 'Fecha', t: 'date', w: 11 }, { h: 'Campo', w: 8 }, { h: 'Origen', w: 18 }, { h: 'Cultivo / tipo', w: 16 }, { h: 'Grano', w: 9 }, { h: 'Contratista', w: 14 }, { h: 'Comprob.', w: 8 }, { h: 'Número', w: 12 }, { h: 'Transportista', w: 14 }, { h: 'Chofer', w: 18 }, { h: 'Pat. chasis', w: 10 }, { h: 'Pat. acoplado', w: 10 }, { h: 'Tara kg', t: 'kg', w: 9 }, { h: 'Bruto kg', t: 'kg', w: 9 }, { h: 'Neto kg', t: 'kg', w: 10 }, { h: 'Hº', t: 'n1', w: 6 }, { h: 'Peso estimado', w: 8 }, { h: 'Destino', w: 18 }, { h: 'Venta o acopio', w: 18 }, { h: 'F. descarga', t: 'date', w: 11 }, { h: 'Tara dest. kg', t: 'kg', w: 10 }, { h: 'Bruto dest. kg', t: 'kg', w: 10 }, { h: 'Neto dest. kg', t: 'kg', w: 10 }, { h: 'Hº dest.', t: 'n1', w: 7 }, { h: 'Merma kg', t: 'kg', w: 9 }, { h: 'Kg com. destino', t: 'kg', w: 11 }, { h: 'Estado', w: 10 }, { h: 'Observaciones', w: 22 }] },
       { nombre: 'Silos bolsa', rows: t2, cols: [{ h: 'Campo', w: 8 }, { h: 'Silo', w: 16 }, { h: 'Grano', w: 10 }, { h: 'Campaña origen', w: 10 }, { h: 'Armado', t: 'date', w: 11 }, { h: 'Metros', t: 'kg', w: 8 }, { h: 'Stock hoy kg', t: 'kg', w: 12 }, { h: 'Estado', w: 9 }, { h: 'Cierre', t: 'date', w: 11 }, { h: 'Observaciones', w: 22 }] },
       { nombre: 'Stock inicial, consumos y cierres', rows: t3, cols: [{ h: 'Tipo', w: 22 }, { h: 'Fecha', t: 'date', w: 11 }, { h: 'Grano', w: 10 }, { h: 'Ubicación', w: 22 }, { h: 'Campaña origen', w: 10 }, { h: 'Kg húm.', t: 'kg', w: 12 }, { h: 'Hº', t: 'n1', w: 6 }, { h: 'Kg com. (cierre)', t: 'kg', w: 12 }, { h: 'Observaciones', w: 26 }] },
       { nombre: 'Contratos', rows: t6, cols: [{ h: 'Nº', w: 12 }, { h: 'Grano', w: 9 }, { h: 'Tipo', w: 10 }, { h: 'Comprador', w: 16 }, { h: 'Corredor', w: 16 }, { h: 'Destino de entrega', w: 14 }, { h: 'Entrega desde', t: 'date', w: 11 }, { h: 'Entrega hasta', t: 'date', w: 11 }, { h: 'Campaña', w: 8 }, { h: 'Propiedad', w: 12 }, { h: 'Comprometido t', t: 'n1', w: 11 }, { h: 'Entregado t', t: 'n1', w: 11 }, { h: 'Liquidado t', t: 'n1', w: 11 }, { h: 'Pendiente t', t: 'n1', w: 11 }, { h: 'Fijado t', t: 'n1', w: 9 }, { h: 'Estado', w: 10 }, { h: 'Observaciones', w: 24 }] },
@@ -2455,9 +2545,9 @@ function respaldoCompleto() {
    NAVEGACIÓN E INICIO
 ================================================================ */
 var SECC = [
-  { id: 'pend', t: 'Pendientes', tabs: [['pendientes', 'Pendientes']] },
   { id: 'campo', t: 'Campo', tabs: [['viajes', 'Cosecha y traslados'], ['silos', 'Silos bolsa'], ['consumos', 'Consumos internos'], ['rindes', 'Lotes y rindes']] },
   { id: 'comercial', t: 'Comercial', tabs: [['transito', 'En tránsito'], ['entregas', 'Entregas a contratos'], ['contratos', 'Contratos']] },
+  { id: 'pend', t: 'Pendientes', tabs: [['pendientes', 'Pendientes']] },
   { id: 'resultados', t: 'Resultados', tabs: [['existencias', 'Existencias'], ['stock', 'Stock'], ['balance', 'Balance de planta'], ['resumen', 'Resumen por grano']] },
   { id: 'config', t: '⚙ Configuración', tabs: [['parametros', 'Parámetros'], ['inicial', 'Stock inicial'], ['datos', 'Datos de ejemplo y reset']] }
 ];
@@ -2588,7 +2678,7 @@ function renderBalance() {
     }
     var pct = r.cerrado && r.entC ? r.ajC / r.entC * 100 : null;
     h += '<tr><td class="tdname">' + esc(r.nombre) + (r.pesoEst ? '<span class="tag tag-gris" title="Entró al menos un viaje con peso estimado">Peso estimado</span>' : '') + '</td><td>' + tipoHtml(r.tipo) + '</td><td>' + esc(nomCampo(r.campoId)) + '</td><td>' + (r.cerrado ? '<span class="tag tag-gris" style="margin-left:0">Cerrado</span>' : '<span class="muted">—</span>') + '</td>' +
-      '<td class="num muted">' + fmtKg(r.entH) + '</td><td class="num">' + fmtKg(r.entC) + '</td><td class="num muted">' + fmtKg(r.salH) + '</td><td class="num">' + fmtKg(r.salC) + '</td>' +
+      '<td class="num">' + fmtKg(r.entH) + '</td><td class="num">' + fmtKg(r.entC) + '</td><td class="num">' + fmtKg(r.salH) + '</td><td class="num">' + fmtKg(r.salC) + '</td>' +
       '<td class="num"><b>' + fmtKg(r.saldo) + '</b>' + (!r.cerrado && r.saldo < -0.5 ? '<span class="tag tag-rev" title="Salió más de lo que entró: revisar cargas">Revisar</span>' : '') + '</td>' +
       '<td class="num">' + (Math.abs(r.estC) >= 0.5 ? fmtKg(r.estC) : '<span class="muted">—</span>') + '</td><td class="num">' + (r.cerrado ? fmtKg(r.ajC) : '<span class="muted">—</span>') + '</td><td class="num">' + (pct !== null ? fmtPct(pct, 2) : '<span class="muted">—</span>') + '</td></tr>';
   }
@@ -2791,6 +2881,7 @@ function agregarFijacion(id) {
 function borrarFijacion(id, fid) { var c = contratoPorId(id); if (!confirm('¿Eliminar la fijación?')) return; c.fijaciones = (c.fijaciones || []).filter(function (x) { return x.id !== fid; }); guardar('contratos'); MODAL.dirty = false; verContrato(id); renderPage(TAB); }
 function desasignar(enId, ctId) {
   if (!confirm('¿Desasignar esta entrega del contrato? El grano vuelve al stock del destino.')) return;
+  for (var q = 0; q < D.entregas.length; q++) { var eq = D.entregas[q]; if (eq.id === enId && eq.auto && eq.viajeId) { var vq = viajePorId(eq.viajeId); if (vq) { vq.dc = 'A'; guardar('viajes'); } } }
   D.entregas = D.entregas.filter(function (x) { return x.id !== enId; }); guardar('entregas');
   if (ctId && MODAL) { MODAL.dirty = false; verContrato(ctId); }
   renderPage(TAB); actualizarBadges(); toast('Entrega desasignada');
@@ -2915,7 +3006,7 @@ function renderEntregasDatos() {
   for (var i = 0; i < xs.length; i++) {
     var x = xs[i], c = contratoPorId(x.contratoId); if (!tot[x.especieId]) tot[x.especieId] = { kg: 0, liq: 0, n: 0 }; tot[x.especieId].kg += nz(x.kg); if (x.kgLiq != null) { tot[x.especieId].liq += nz(x.kgLiq); tot[x.especieId].n++; }
     h += '<tr><td>' + fmtF(x.fecha) + '</td><td class="tdname">' + (c ? '<a href="#" onclick="verContrato(\'' + c.id + '\');return false" style="color:var(--verde)">' + esc(c.nro) + '</a>' : '<span class="tag tag-tr" style="margin-left:0" title="Asignalo a un contrato con ✎">Sin contrato</span>') + '</td><td>' + (c ? esc(tipoCtLbl(c.tipo)) : '—') + '</td><td>' + espHtml(x.especieId) + '</td><td>' + esc(ubicNombre(x.ubic)) + '</td><td>' + camionTxt(x) + '</td>' +
-      '<td class="num muted">' + fmtKg(x.kh) + '</td><td class="num"><b>' + fmtKg(x.kg) + '</b></td>' +
+      '<td class="num">' + fmtKg(x.kh) + '</td><td class="num"><b>' + fmtKg(x.kg) + '</b></td>' +
       '<td class="num">' + (c && ed ? '<input class="in-liq" inputmode="numeric" data-fmt="kg" value="' + esc(vKg(x.kgLiq)) + '" placeholder="—" onchange="setLiq(\'' + x.id + '\',this.value)">' : (x.kgLiq != null ? fmtKg(x.kgLiq) : '<span class="muted">—</span>')) + '</td><td class="num" style="white-space:nowrap">' + difLiqHtml(difLiq(x)) + '</td><td class="num" style="white-space:nowrap">' + (ed ? '<button class="btn-ico" title="Cambiar contrato" onclick="cambiarCtEntrega(\'' + x.id + '\')">✎</button><button class="btn-ico del" title="Desasignar" onclick="desasignar(\'' + x.id + '\',null)">×</button>' : '') + '</td></tr>';
   }
   for (var k in tot) if (tot.hasOwnProperty(k)) h += '<tr class="row-tot"><td colspan="7">Total ' + esc(nomEsp(k)) + '</td><td class="num">' + fmtKg(tot[k].kg) + '</td><td class="num">' + (tot[k].n ? fmtKg(tot[k].liq) : '—') + '</td><td></td><td></td></tr>';
@@ -2973,7 +3064,8 @@ function guardarCtEntrega(id) {
   var v = byId('ccCt').value, x = null, i; for (i = 0; i < D.entregas.length; i++) if (D.entregas[i].id === id) x = D.entregas[i];
   if (!v) { modalMsg('Elegí el contrato (o creá uno con el alta rápida).'); return; }
   if (v === '__nuevo') { var c = ctRapido('cc', x.especieId, nz(x.kg), ubicNombre(x.ubic), x.fecha, x.campOrigen, modalMsg); if (!c) return; v = c.id; }
-  x.contratoId = v; guardar('entregas'); cerrarModal(true); renderPage(TAB); actualizarBadges(); toast('Contrato actualizado');
+  x.contratoId = v; if (x.auto && x.viajeId) { var vv = viajePorId(x.viajeId); if (vv) { vv.dc = 'C:' + v; guardar('viajes'); } }
+  guardar('entregas'); cerrarModal(true); renderPage(TAB); actualizarBadges(); toast('Contrato actualizado');
 }
 
 /* ================================================================
@@ -3000,11 +3092,11 @@ function renderConsumosDatos() {
   if (!xs.length) { el.innerHTML = '<div class="chd"><div class="ct-lg">Consumos internos</div></div><div class="empty">Sin consumos internos. Registrá las cesiones a ganadería (alimento) o a agricultura (semilla) que salen de silos y plantas.</div>'; return; }
   var tot = {}, h = '<div class="chd"><div><div class="ct-lg">Consumos internos · ' + xs.length + '</div><div class="ct-sub">Salidas de silos bolsa y plantas propias para uso propio. Descuentan stock; no son ventas.</div></div></div><div class="tw"><table><thead><tr><th>Fecha</th><th>Desde</th><th>Grano</th><th>Destino</th><th class="num">Kg húm.</th><th class="num">Hº</th><th class="num">Kg com.</th><th>Observaciones</th><th></th></tr></thead><tbody>';
   for (var i = 0; i < xs.length; i++) {
-    var m = xs[i], kc = kgCom(nz(m.kg), num(m.hum), m.especieId); tot[m.especieId] = (tot[m.especieId] || 0) + kc;
-    h += '<tr><td>' + fmtF(m.fecha) + '</td><td class="tdname">' + esc(ubicNombre(m.ubic)) + '</td><td>' + espHtml(m.especieId) + '</td><td>' + esc(CONSUMO_LBL[m.destino] || '—') + '</td><td class="num muted">' + fmtKg(m.kg) + '</td><td class="num">' + (m.hum != null ? fmt(m.hum, 1) : '—') + '</td><td class="num"><b>' + fmtKg(kc) + '</b></td><td>' + esc(m.obs || '') + '</td>' +
+    var m = xs[i], kc = kgCom(nz(m.kg), num(m.hum), m.especieId); if (!tot[m.especieId]) tot[m.especieId] = { kh: 0, kc: 0 }; tot[m.especieId].kc += kc; tot[m.especieId].kh += nz(m.kg);
+    h += '<tr><td>' + fmtF(m.fecha) + '</td><td class="tdname">' + esc(ubicNombre(m.ubic)) + '</td><td>' + espHtml(m.especieId) + '</td><td>' + esc(CONSUMO_LBL[m.destino] || '—') + '</td><td class="num">' + fmtKg(m.kg) + '</td><td class="num">' + (m.hum != null ? fmt(m.hum, 1) : '—') + '</td><td class="num"><b>' + fmtKg(kc) + '</b></td><td>' + esc(m.obs || '') + '</td>' +
       '<td class="num" style="white-space:nowrap">' + (puedeCargar() ? '<button class="btn-ico" title="Editar" onclick="abrirConsumo(\'' + m.id + '\')">✎</button>' : '') + (puedeAdmin() ? '<button class="btn-ico del" title="Eliminar" onclick="borrarConsumo(\'' + m.id + '\')">×</button>' : '') + '</td></tr>';
   }
-  for (var k in tot) if (tot.hasOwnProperty(k)) h += '<tr class="row-tot"><td colspan="6">Total ' + esc(nomEsp(k)) + '</td><td class="num">' + fmtKg(tot[k]) + '</td><td colspan="2"></td></tr>';
+  for (var k in tot) if (tot.hasOwnProperty(k)) h += '<tr class="row-tot"><td colspan="4">Total ' + esc(nomEsp(k)) + '</td><td class="num">' + fmtKg(tot[k].kh) + '</td><td></td><td class="num">' + fmtKg(tot[k].kc) + '</td><td colspan="2"></td></tr>';
   el.innerHTML = h + '</tbody></table></div>';
 }
 EXPORT.consumos = function () {
@@ -3033,6 +3125,7 @@ function guardarConsumo(id) {
   if (kg === null || kg <= 0) { modalMsg('Los kg tienen que ser mayores a cero.'); return; }
   if (h !== null && (h < 5 || h > 40)) { modalMsg('Humedad fuera de rango (5–40 %).'); return; }
   var p = partesOrigen(u), m = null;
+  var av2 = avisoSalida(p.u, p.e, p.c, f, kgCom(kg, h, p.e), id); if (av2 && !confirm(av2)) return;
   for (var i = 0; i < D.movs.length; i++) if (D.movs[i].id === id) m = D.movs[i];
   if (!m) { m = { id: uid('mov'), tipo: 'consumo' }; D.movs.push(m); }
   m.fecha = f; m.ubic = p.u; m.especieId = p.e; m.campOrigen = p.c; m.kg = kg; m.hum = h; m.destino = byId('cD').value; m.obs = byId('cO').value.trim();
@@ -3205,7 +3298,7 @@ function datosPendientes() {
   if (tr.length) P.comercial.push({ t: 'En tránsito hace más de ' + fmt(dt, 0) + ' días', s: 'Falta cargar la descarga que informa el destino.', n: tr.length, ir: "irA('transito')",
     filas: tr.map(function (a) { return [fmtF(a.v.fecha), '<b>' + esc(ubicNombre(a.v.destino)) + '</b> · ' + esc(origenCorto(a.v)), fmtKg(a.v.neto) + ' kg', a.d + ' días']; }) });
   var cam = camionesSinAsignar(); if (cam.length) P.comercial.push({ t: 'En depósito en destinos de terceros, sin vender', s: fmtT(sum(cam, function (c) { return c._disp; })) + ' t descargadas y todavía sin asignar a un contrato.', n: cam.length, info: true, ir: "irA('entregas')" });
-  var esc0 = entregasSinContrato(); if (esc0.length) P.comercial.push({ t: 'Entregas sin contrato', s: 'Ventas registradas antes del alta rápida: asignales el contrato con ✎.', n: esc0.length, ir: "irA('entregas',function(){F.entregas.ct=['__sin'];F.entregas.liq=''})" });
+  var esc0 = entregasSinContrato(); if (esc0.length) P.comercial.push({ t: 'Ventas sin contrato', s: 'Descargas vendidas sin contrato: asignales el contrato con ✎ en Entregas.', n: esc0.length, ir: "irA('entregas',function(){F.entregas.ct=['__sin'];F.entregas.liq=''})" });
   var sl = 0, rv = 0; for (i = 0; i < D.entregas.length; i++) { var en = D.entregas[i]; if (!ubicVisible(en.ubic) || !en.contratoId) continue; if (en.kgLiq == null) sl++; else if (difLiq(en) && difLiq(en).rev) rv++; }
   if (rv) P.comercial.push({ t: 'Diferencias de liquidación a revisar', s: 'Los kg liquidados difieren de lo entregado en más de ' + fmt(D.cfg.difLiq, 2) + ' %.', n: rv, ir: "irA('entregas',function(){F.entregas.ct=[];F.entregas.liq='rev'})" });
   if (sl) P.comercial.push({ t: 'Entregas sin liquidar', s: 'Cargá los kg de la liquidación para controlar la diferencia.', n: sl, ir: "irA('entregas',function(){F.entregas.ct=[];F.entregas.liq='sin'})" });
@@ -3220,8 +3313,8 @@ function datosPendientes() {
   return P;
 }
 function nPendientes() { var P = datosPendientes(), n = 0, i; for (i = 0; i < P.campo.length; i++) if (!P.campo[i].info) n++; for (i = 0; i < P.comercial.length; i++) if (!P.comercial[i].info) n++; return n; }
-function pendBloque(titulo, L, vacio) {
-  var h = '<div class="card"><div class="chd"><div class="ct-lg">' + titulo + '</div></div>';
+function pendBloque(titulo, L, vacio, sub) {
+  var h = '<div class="card"><div class="chd"><div><div class="ct-lg">' + titulo + '</div>' + (sub ? '<div class="ct-sub">' + sub + '</div>' : '') + '</div></div>';
   if (!L.length) return h + '<div class="pend-ok">✓ ' + vacio + '</div></div>';
   for (var i = 0; i < L.length; i++) {
     var it = L[i];
@@ -3236,10 +3329,42 @@ function pendBloque(titulo, L, vacio) {
   }
   return h + '</div>';
 }
+/* ⓘ: los textos explicativos (.ct-sub de los bloques, .m-sub de las ventanas y las notas .hint sueltas de una tarjeta)
+   pasan a un globo al lado del título. Se aplica solo a todo lo que se dibuja (MutationObserver).
+   No se tocan los textos con botones o campos, ni los marcados data-keep */
+function infoize(root) {
+  if (!root || !root.querySelectorAll) return;
+  var els = root.querySelectorAll('.ct-sub, .m-sub, .card > p.hint, .card > .tools + p.hint'), i;
+  for (i = 0; i < els.length; i++) {
+    var el = els[i]; if (!el.parentNode || el.getAttribute('data-keep') !== null || el.querySelector('button, input, select, a')) continue;
+    var t = null;
+    if (el.className.indexOf('m-sub') >= 0) { t = el.previousElementSibling; if (t && t.tagName !== 'H3') t = null; }
+    else if (el.className.indexOf('ct-sub') >= 0) { t = el.previousElementSibling; if (t && t.className.indexOf('ct-lg') < 0) t = null; }
+    else { var cd = el.closest('.card'); t = cd ? cd.querySelector('.ct-lg') : null; }
+    if (!t || !el.textContent.replace(/\s/g, '')) continue;
+    var w = t.querySelector('.info-w');
+    if (!w) { w = document.createElement('span'); w.className = 'info-w'; w.innerHTML = '<button type="button" class="info-i" aria-label="Más información" title="Más información">i</button><span class="info-pop"></span>'; t.appendChild(w); }
+    var pop = w.querySelector('.info-pop'), p = document.createElement('p'); p.innerHTML = el.innerHTML; pop.appendChild(p);
+    el.parentNode.removeChild(el);
+  }
+}
+function infoCerrar(excepto) { var ws = document.querySelectorAll('.info-w.on'); for (var i = 0; i < ws.length; i++) if (ws[i] !== excepto) ws[i].className = 'info-w'; return ws.length; }
+document.addEventListener('click', function (ev) {
+  var t = ev.target, b = t.closest ? t.closest('.info-i') : null;
+  if (b) { ev.preventDefault(); ev.stopPropagation(); var w = b.parentNode; infoCerrar(w); w.className = w.className.indexOf(' on') >= 0 ? 'info-w' : 'info-w on'; return; }
+  if (t.closest && t.closest('.info-pop')) return;
+  infoCerrar(null);
+}, true);
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && infoCerrar(null)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+(function () {
+  if (!window.MutationObserver) return;
+  var pend = false;
+  new MutationObserver(function () { if (pend) return; pend = true; setTimeout(function () { pend = false; infoize(document.body); }, 0); }).observe(document.body, { childList: true, subtree: true });
+})();
 function renderPendientes() {
   var P = datosPendientes();
-  byId('pg-pend').innerHTML = '<div class="g2" style="align-items:start">' + pendBloque('Campo', P.campo, 'Sin pendientes del campo.') + pendBloque('Comercial', P.comercial, 'Sin pendientes comerciales.') + '</div>' +
-    '<p class="hint" style="margin-top:4px">Número en naranja: para resolver. En gris: información para tener a la vista. Los avisos de tránsito y de liquidación se ajustan en Configuración › Parámetros.</p>';
+  var nota = 'Número en naranja: para resolver. En gris: información para tener a la vista. Los avisos de tránsito y de liquidación se ajustan en Configuración › Parámetros.';
+  byId('pg-pend').innerHTML = '<div class="g2" style="align-items:start">' + pendBloque('Campo', P.campo, 'Sin pendientes del campo.', nota) + pendBloque('Comercial', P.comercial, 'Sin pendientes comerciales.', nota) + '</div>';
 }
 
 </script>
